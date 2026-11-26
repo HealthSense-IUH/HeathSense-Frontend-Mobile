@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import { Activity, BarChart3, ChevronLeft, ChevronRight, Droplets, HeartPulse, RefreshCw } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { getMyRecordsApi } from '@/services/health-records';
 import { useHealthStatistics } from '@/hooks/useHealthStatistics';
 import { QUERY_KEYS } from '@/constants/queryKeys';
@@ -140,6 +141,13 @@ export default function ReportsScreen() {
       }
     >
       <View className="px-5 pb-10 mt-2" style={{ gap: 14 }}>
+        <LifestyleStripBanner
+          art="familyCycling"
+          tone="primary"
+          eyebrow={t('common:lifestyle.banners.reports.eyebrow')}
+          title={t('common:lifestyle.banners.reports.title')}
+          description={t('common:lifestyle.banners.reports.description')}
+        />
         {error ? (
           <View className="bg-rose-50 border border-rose-200 rounded-2xl p-4">
             <Text className="text-rose-700 text-xs font-semibold">{t('reports.loadError')}</Text>

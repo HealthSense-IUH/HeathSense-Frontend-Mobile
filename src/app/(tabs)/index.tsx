@@ -10,16 +10,15 @@ import {
   Bluetooth,
   ChevronRight,
   Droplets,
-  Dumbbell,
   Eye,
   Flame,
   Footprints,
   HeartPulse,
-  UtensilsCrossed,
   Waves,
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BackgroundGradient } from '@/components/ui/BackgroundGradient';
+import { LifestyleNavCard, MemberGreetingHero } from '@/components/illustrations/LifestyleShowcase';
 import { useBleStore } from '@/services/ble-management/bleStore';
 import { useAuthStore } from '@/services/authentication/authStore';
 import { useBLE } from '@/context/BLEContext';
@@ -98,22 +97,6 @@ function StatCard({
       )}
       {hint ? <Text className="text-[11px] text-slate-500 mt-1" numberOfLines={1}>{hint}</Text> : null}
     </Pressable>
-  );
-}
-
-/** Ô lối tắt nửa chiều rộng (Ăn uống, Luyện tập) cùng ngôn ngữ hình ảnh với StatCard. */
-function ShortcutTile({ title, description, icon, iconClassName, onPress }: { title: string; description: string; icon: React.ReactNode; iconClassName: string; onPress: () => void }) {
-  return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.8} className="w-[48%] rounded-2xl bg-white/95 border border-slate-200/80 p-3.5" style={cardShadow}>
-      <View className="flex-row items-center justify-between mb-3">
-        <View className={`w-10 h-10 rounded-xl items-center justify-center border ${iconClassName}`}>{icon}</View>
-        <View className="w-7 h-7 rounded-full bg-slate-100 items-center justify-center">
-          <ChevronRight color="#64748B" size={16} strokeWidth={2.4} />
-        </View>
-      </View>
-      <Text className="text-sm font-bold text-slate-900 tracking-tight" numberOfLines={1}>{title}</Text>
-      <Text className="text-[11px] text-slate-500 mt-0.5" numberOfLines={2}>{description}</Text>
-    </TouchableOpacity>
   );
 }
 
@@ -236,6 +219,19 @@ export default function HomeScreen() {
             </View>
           </View>
         )}
+
+        {/* Banner chào theo giờ trong ngày đồng bộ với MemberGreetingBanner của Web */}
+        <MemberGreetingHero
+          hour={statsDate.getHours()}
+          badge={t('common:lifestyle.dashboardTitle')}
+          greetingText={greeting.text}
+          displayName={displayName}
+          subtext={greeting.sub}
+          historyCta={t('common:lifestyle.heroCta.history')}
+          consultCta={t('common:lifestyle.heroCta.consult')}
+          onPressHistory={() => router.push('/(tabs)/history' as any)}
+          onPressConsult={() => router.push('/(tabs)/consultation' as any)}
+        />
 
         {/* Thẻ kết nối thiết bị đeo */}
         <TouchableOpacity
@@ -454,22 +450,44 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* Chăm sóc hằng ngày: lối tắt tới Ăn uống & Luyện tập */}
+        {/* Nhịp sống khỏe & Chăm sóc hằng ngày (đồng bộ LifestyleNavCard của Web) */}
         <Text className="text-lg font-bold text-slate-900 tracking-tight mb-3 mt-6">{t('home.dailyCare.title')}</Text>
-        <View className="flex-row justify-between mb-5">
-          <ShortcutTile
-            title={t('home.nutrition.title')}
-            description={t('home.nutrition.description')}
-            icon={<UtensilsCrossed color="#D97706" size={20} strokeWidth={2.2} />}
-            iconClassName="bg-amber-50 border-amber-100"
+        <View className="flex-row flex-wrap justify-between mb-3">
+          <LifestyleNavCard
+            art="familyMeal"
+            tone="success"
+            badge={t('common:lifestyle.cards.nutrition.badge')}
+            title={t('common:lifestyle.cards.nutrition.title')}
+            description={t('common:lifestyle.cards.nutrition.description')}
+            cta={t('common:lifestyle.cards.nutrition.cta')}
             onPress={() => router.push('/nutrition' as any)}
           />
-          <ShortcutTile
-            title={t('home.workout.title')}
-            description={t('home.workout.description')}
-            icon={<Dumbbell color="#059669" size={20} strokeWidth={2.2} />}
-            iconClassName="bg-emerald-50 border-emerald-100"
+          <LifestyleNavCard
+            art="friendsJogging"
+            tone="cyan"
+            badge={t('common:lifestyle.cards.workout.badge')}
+            title={t('common:lifestyle.cards.workout.title')}
+            description={t('common:lifestyle.cards.workout.description')}
+            cta={t('common:lifestyle.cards.workout.cta')}
             onPress={() => router.push('/workout' as any)}
+          />
+          <LifestyleNavCard
+            art="doctorFamilyCare"
+            tone="primary"
+            badge={t('common:lifestyle.cards.care.badge')}
+            title={t('common:lifestyle.cards.care.title')}
+            description={t('common:lifestyle.cards.care.description')}
+            cta={t('common:lifestyle.cards.care.cta')}
+            onPress={() => router.push('/(tabs)/consultation' as any)}
+          />
+          <LifestyleNavCard
+            art="seniorsMorning"
+            tone="warning"
+            badge={t('common:lifestyle.cards.reports.badge')}
+            title={t('common:lifestyle.cards.reports.title')}
+            description={t('common:lifestyle.cards.reports.description')}
+            cta={t('common:lifestyle.cards.reports.cta')}
+            onPress={() => router.push('/reports' as any)}
           />
         </View>
         <View className="h-6" />

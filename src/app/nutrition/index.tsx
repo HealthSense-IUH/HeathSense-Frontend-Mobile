@@ -8,6 +8,7 @@ import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
 import { DIET_ADVICE_STYLE, DIET_RULE_META, describeRuleThresholds, getGroupIcon } from '@/constants/nutrition';
 import { DietAdviceBadge, GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { formatShortDate } from '@/utils/formatters';
 import { currentIntlLocale } from '@/i18n';
 import type { DietAdviceLevel, DietPrescriptionRule } from '@/types/nutrition';
@@ -235,6 +236,13 @@ export default function NutritionScreen() {
       }
     >
       <View className="px-5 pb-10 mt-2" style={{ gap: 16 }}>
+        <LifestyleStripBanner
+          art="familyMeal"
+          tone="success"
+          eyebrow={t('common:lifestyle.banners.nutrition.eyebrow')}
+          title={t('common:lifestyle.banners.nutrition.title')}
+          description={t('common:lifestyle.banners.nutrition.description')}
+        />
         <View className="flex-row bg-muted/70 p-1 rounded-2xl">
           {TABS.map((key) => {
             const active = tab === key;

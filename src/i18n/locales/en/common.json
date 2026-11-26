@@ -69,5 +69,85 @@
     "title": "Error",
     "generic": "Something went wrong. Please try again later.",
     "server": "The server could not process the data. Please try again later."
+  },
+  "lifestyle": {
+    "dashboardTitle": "Healthy living every day",
+    "heroCta": {
+      "history": "Measurements",
+      "consult": "Consult doctor"
+    },
+    "cards": {
+      "nutrition": {
+        "badge": "Family meals",
+        "title": "Heart-smart nutrition",
+        "description": "Explore 5,900+ foods and evidence-based cardiac diet rules.",
+        "cta": "Explore nutrition"
+      },
+      "workout": {
+        "badge": "Stay active",
+        "title": "Running & Workouts",
+        "description": "Track daily steps, cardio heart rate zones, and active calories.",
+        "cta": "Start workout"
+      },
+      "care": {
+        "badge": "Expert care",
+        "title": "1-on-1 Doctor Consult",
+        "description": "Share PPG records and receive direct guidance from cardiologists.",
+        "cta": "Open consult"
+      },
+      "reports": {
+        "badge": "Balance & Trends",
+        "title": "Health Reports",
+        "description": "Follow heart rate, HRV, and AFib screening trends over time.",
+        "cta": "View reports"
+      }
+    },
+    "banners": {
+      "nutrition": {
+        "eyebrow": "Heart-smart family meals",
+        "title": "Every wholesome meal is a gift to your heart",
+        "description": "Search 5,900+ foods to pick low-sodium, fiber-rich, omega-3 dishes for your family."
+      },
+      "workout": {
+        "eyebrow": "Active every day",
+        "title": "Consistent movement keeps your heart resilient",
+        "description": "Track steps, running pace, and heart rate zones across every workout session."
+      },
+      "afibHistory": {
+        "eyebrow": "Peaceful mornings",
+        "title": "Regular rhythm checks for calmer days",
+        "description": "Every recording is analyzed by AI for PPG waveforms, HRV, and AFib screening."
+      },
+      "consultations": {
+        "eyebrow": "Care with specialists",
+        "title": "Cardiologists listening beside your family",
+        "description": "Share heart recordings directly in your session for clear, tailored medical advice."
+      },
+      "reports": {
+        "eyebrow": "Understand your rhythm",
+        "title": "Balance movement, work, and recovery",
+        "description": "Daily heart rate, SpO2, and HRV trends help you stay proactive every week."
+      },
+      "profile": {
+        "eyebrow": "For you and family",
+        "title": "A complete profile powers better care",
+        "description": "Keep your details updated for personalized heart screening and nutrition advice."
+      },
+      "settings": {
+        "eyebrow": "HealthSense ecosystem",
+        "title": "Manage your wearable and preferences",
+        "description": "Control BLE sensor pairing, language, and account settings in one place."
+      },
+      "login": {
+        "eyebrow": "Proactive heart care",
+        "title": "Walking beside your family's heart health",
+        "description": "AI AFib screening, daily workouts, and 1-on-1 cardiology consultations."
+      },
+      "register": {
+        "eyebrow": "Start living healthier",
+        "title": "Create your HealthSense account",
+        "description": "Keep your heart history, cardiac nutrition, and care summaries in one app."
+      }
+    }
   }
 }

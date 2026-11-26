@@ -10,6 +10,7 @@ import { LogoutButton } from '@/components/features/auth/LogoutButton';
 import { AlertTriangle, Battery, ChevronRight, Info, Radio, Trash2, User as UserIcon, Watch } from 'lucide-react-native';
 import { THEME } from '@/constants/theme';
 import { LanguageSegment } from '@/components/ui/LanguageSwitch';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { useTranslation } from 'react-i18next';
 
 export default function SettingsScreen() {
@@ -31,6 +32,15 @@ export default function SettingsScreen() {
       description={t('page.description')}
     >
       <View className="px-5 mt-4">
+        <View className="mb-5">
+          <LifestyleStripBanner
+            art="familyPark"
+            tone="primary"
+            eyebrow={t('common:lifestyle.banners.settings.eyebrow')}
+            title={t('common:lifestyle.banners.settings.title')}
+            description={t('common:lifestyle.banners.settings.description')}
+          />
+        </View>
         {/* Bluetooth Device Management Section */}
         <View className="bg-card border border-border rounded-3xl p-5 shadow-sm mb-6">
           <Text className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">

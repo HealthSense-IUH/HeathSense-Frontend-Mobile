@@ -8,8 +8,8 @@ import {
   Award,
   ChevronRight,
 } from 'lucide-react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { FavoriteWorkoutSection } from '@/components/features/workout/FavoriteWorkoutSection';
 import { WeeklyWorkoutCard } from '@/components/features/workout/WeeklyWorkoutCard';
 import { useWorkoutCatalogStore } from '@/services/workout/workoutCatalogStore';
@@ -115,17 +115,16 @@ export default function WorkoutHubScreen() {
       }
     >
       <ScrollView className="flex-1 px-4 pt-2 bg-slate-50" showsVerticalScrollIndicator={false}>
-        {/* TOP FITNESS BANNER (Green Gradient Header Banner - Image 1) */}
-        <LinearGradient
-          colors={['#0D9488', '#0F766E']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          className="p-5 rounded-3xl mb-5 relative border border-emerald-500/20 shadow-md"
-        >
-          <Text className="text-white text-base font-semibold leading-relaxed pr-6">
-            {t('hub.banner')}
-          </Text>
-        </LinearGradient>
+        {/* TOP FITNESS LIFESTYLE BANNER (đồng bộ hệ sinh thái minh hoạ Web) */}
+        <View className="mb-5">
+          <LifestyleStripBanner
+            art="communityRun"
+            tone="success"
+            eyebrow={t('common:lifestyle.banners.workout.eyebrow')}
+            title={t('common:lifestyle.banners.workout.title')}
+            description={t('hub.banner')}
+          />
+        </View>
 
         {/* SECTION 1: BƯỚC (Weekly Step Progress Card - Light Theme) */}
         <Pressable

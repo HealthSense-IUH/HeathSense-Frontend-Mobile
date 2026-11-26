@@ -11,6 +11,7 @@ import { useBleStore } from '@/services/ble-management/bleStore';
 import { LoginForm } from '@/components/features/auth/LoginForm';
 import { LoginRequest } from '@/types/authentication';
 import { LanguageFlagButton } from '@/components/ui/LanguageSwitch';
+import { AuthWelcomeBanner } from '@/components/illustrations/LifestyleShowcase';
 
 const BRAND = '#2B6CB0';
 const CANVAS = '#EFF3F6';
@@ -104,8 +105,14 @@ export default function LoginScreen() {
               <LanguageFlagButton />
             </View>
 
-            {/* Thẻ đăng nhập ở giữa phần còn lại của màn hình */}
-            <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 16 }}>
+            {/* Thẻ minh hoạ + đăng nhập ở giữa phần còn lại của màn hình */}
+            <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 12 }}>
+              <AuthWelcomeBanner
+                art="familyPark"
+                eyebrow={t('lifestyle.banners.login.eyebrow')}
+                title={t('lifestyle.banners.login.title')}
+                description={t('lifestyle.banners.login.description')}
+              />
               <LoginForm
                 onSubmit={handleLogin}
                 isLoading={isLoading}

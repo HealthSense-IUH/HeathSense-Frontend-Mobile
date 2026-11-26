@@ -69,5 +69,85 @@
     "title": "Lỗi",
     "generic": "Đã xảy ra lỗi. Vui lòng thử lại sau.",
     "server": "Hệ thống đang gặp sự cố xử lý dữ liệu từ máy chủ. Vui lòng thử lại sau."
+  },
+  "lifestyle": {
+    "dashboardTitle": "Nhịp sống khỏe mỗi ngày",
+    "heroCta": {
+      "history": "Lịch sử đo",
+      "consult": "Tư vấn bác sĩ"
+    },
+    "cards": {
+      "nutrition": {
+        "badge": "Bữa ăn gia đình",
+        "title": "Thực đơn tốt cho tim",
+        "description": "Tra cứu 5.900+ thực phẩm lành mạnh và quy tắc dinh dưỡng tim mạch.",
+        "cta": "Khám phá dinh dưỡng"
+      },
+      "workout": {
+        "badge": "Vận động mỗi ngày",
+        "title": "Chạy bộ & Tập luyện",
+        "description": "Đếm bước chân, theo dõi nhịp tim vận động và calo tiêu thụ.",
+        "cta": "Bắt đầu luyện tập"
+      },
+      "care": {
+        "badge": "Bác sĩ đồng hành",
+        "title": "Tư vấn chuyên gia 1-1",
+        "description": "Chia sẻ sóng PPG và nhận hướng dẫn trực tiếp từ bác sĩ tim mạch.",
+        "cta": "Vào tư vấn ngay"
+      },
+      "reports": {
+        "badge": "Cân bằng & Xu hướng",
+        "title": "Báo cáo sức khỏe",
+        "description": "Theo dõi xu hướng nhịp tim, HRV và kết quả tầm soát theo thời gian.",
+        "cta": "Xem báo cáo"
+      }
+    },
+    "banners": {
+      "nutrition": {
+        "eyebrow": "Bữa ăn gia đình khỏe tim",
+        "title": "Mỗi bữa cơm lành mạnh là món quà cho trái tim",
+        "description": "Tra cứu hơn 5.900 thực phẩm ít natri, giàu chất xơ và omega-3 cho cả gia đình."
+      },
+      "workout": {
+        "eyebrow": "Năng động mỗi ngày",
+        "title": "Vận động đều đặn giúp trái tim thêm dẻo dai",
+        "description": "Ghi nhận bước chân, quãng đường chạy bộ và nhịp tim vùng cardio mỗi ngày."
+      },
+      "afibHistory": {
+        "eyebrow": "An tâm mỗi buổi sáng",
+        "title": "Theo dõi nhịp tim đều đặn bên người thân",
+        "description": "Mỗi lần đo được AI phân tích sóng mạch PPG, HRV và lưu trữ dài hạn."
+      },
+      "consultations": {
+        "eyebrow": "Chăm sóc cùng chuyên gia",
+        "title": "Bác sĩ tim mạch luôn lắng nghe và đồng hành",
+        "description": "Chia sẻ bản ghi đo trực tiếp trong phiên tư vấn để nhận lời khuyên sát thực tế."
+      },
+      "reports": {
+        "eyebrow": "Hiểu nhịp tim mỗi ngày",
+        "title": "Cân bằng vận động, làm việc và nghỉ ngơi",
+        "description": "Tổng hợp xu hướng nhịp tim, SpO2 và HRV theo ngày giúp bạn chủ động chăm sóc."
+      },
+      "profile": {
+        "eyebrow": "Vì bạn và gia đình",
+        "title": "Hồ sơ đầy đủ giúp AI và bác sĩ hỗ trợ chính xác",
+        "description": "Cập nhật thông tin cá nhân để nhận tư vấn tim mạch và dinh dưỡng phù hợp nhất."
+      },
+      "settings": {
+        "eyebrow": "Hệ sinh thái HealthSense",
+        "title": "Kết nối vòng đeo và tùy chỉnh trải nghiệm",
+        "description": "Quản lý thiết bị đeo BLE, ngôn ngữ và hồ sơ cá nhân chỉ trong một chạm."
+      },
+      "login": {
+        "eyebrow": "Chăm sóc tim mạch chủ động",
+        "title": "Đồng hành cùng sức khỏe trái tim cả gia đình",
+        "description": "Tầm soát rung nhĩ AI, luyện tập mỗi ngày và kết nối bác sĩ tim mạch 1-1."
+      },
+      "register": {
+        "eyebrow": "Bắt đầu hành trình sống khỏe",
+        "title": "Tạo tài khoản HealthSense miễn phí",
+        "description": "Lưu trữ lịch sử nhịp tim, dinh dưỡng khoa học và hồ sơ chăm sóc trọn đời."
+      }
+    }
   }
 }

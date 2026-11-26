@@ -10,6 +10,7 @@ import { ConsultationSessionsList } from '@/components/features/consultation/Con
 import { MemberCreditsPanel } from '@/components/features/consultation/MemberCreditsPanel';
 import { MemberFinalSummaryModal } from '@/components/features/consultation/MemberFinalSummaryModal';
 import { RenewalModal } from '@/components/features/consultation/RenewalModal';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import type { ConsultationSessionItem } from '@/types/consultation';
 
 type TabKey = 'queue' | 'sessions' | 'credits';
@@ -105,6 +106,15 @@ export default function ConsultationScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadData()} colors={['#0057cd']} />}
     >
       <View className="px-5 mt-2 flex-1">
+        <View className="mb-4">
+          <LifestyleStripBanner
+            art="doctorFamilyCare"
+            tone="cyan"
+            eyebrow={t('common:lifestyle.banners.consultations.eyebrow')}
+            title={t('common:lifestyle.banners.consultations.title')}
+            description={t('common:lifestyle.banners.consultations.description')}
+          />
+        </View>
         {alert ? (
           <View
             className={`p-3.5 rounded-2xl mb-4 flex-row items-center justify-between shadow-xs ${

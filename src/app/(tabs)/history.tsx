@@ -25,6 +25,7 @@ import {
 } from '@/constants/healthRecords';
 import { formatRecordDate } from '@/utils/formatters';
 import { PredictionBadge } from '@/components/features/health/PredictionBadge';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import type { HealthRecordResponse } from '@/types/health-records';
 
 const PAGE_SIZE = 10;
@@ -109,6 +110,13 @@ export default function HistoryTab() {
 
   const header = (
     <View style={{ gap: 12 }} className="mb-3">
+      <LifestyleStripBanner
+        art="seniorsMorning"
+        tone="primary"
+        eyebrow={t('common:lifestyle.banners.afibHistory.eyebrow')}
+        title={t('common:lifestyle.banners.afibHistory.title')}
+        description={t('common:lifestyle.banners.afibHistory.description')}
+      />
       <View className="flex-row" style={{ gap: 8 }}>
         <Pressable
           onPress={() => router.push('/afib-analysis-details' as any)}

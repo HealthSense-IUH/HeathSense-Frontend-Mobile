@@ -21,6 +21,7 @@ import {
   User as UserIcon,
 } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
+import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { profileApi } from '@/services/profile.service';
 import { useAuthStore } from '@/services/authentication/authStore';
 import { QUERY_KEYS } from '@/constants/queryKeys';
@@ -185,6 +186,15 @@ export default function ProfileScreen() {
     if (!profile) return null;
     return (
       <>
+        <View className="mb-4">
+          <LifestyleStripBanner
+            art="grandparentsGrandkids"
+            tone="cyan"
+            eyebrow={t('common:lifestyle.banners.profile.eyebrow')}
+            title={t('common:lifestyle.banners.profile.title')}
+            description={t('common:lifestyle.banners.profile.description')}
+          />
+        </View>
         <View className="bg-card border border-border rounded-3xl p-5 mb-4 items-center">
           {profile.avatarUrl ? (
             <Image source={{ uri: profile.avatarUrl }} style={{ width: 88, height: 88, borderRadius: 44 }} contentFit="cover" />
