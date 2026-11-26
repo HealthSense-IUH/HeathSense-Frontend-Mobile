@@ -97,14 +97,15 @@ export const useWorkoutCatalogStore = create<WorkoutCatalogState>((set, get) => 
     []
   );
 
+  const favoriteIdSet = new Set(storedFavorites);
   const initialExercises: Exercise[] = [
     ...SEED_EXERCISES.map((ex) => ({
       ...ex,
-      isFavorite: storedFavorites.includes(ex.id),
+      isFavorite: favoriteIdSet.has(ex.id),
     })),
     ...storedCustomExercises.map((ex) => ({
       ...ex,
-      isFavorite: storedFavorites.includes(ex.id),
+      isFavorite: favoriteIdSet.has(ex.id),
     })),
   ];
 

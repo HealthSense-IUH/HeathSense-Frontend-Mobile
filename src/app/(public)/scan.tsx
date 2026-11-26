@@ -171,18 +171,19 @@ export default function BleScanScreen() {
 
     const cleanupInterval = setInterval(() => {
       const now = Date.now();
+      const staleIds = new Set<string>();
+      for (const [deviceId, lastSeen] of lastSeenRef.current.entries()) {
+        if (now - lastSeen > staleDeviceMs) {
+          staleIds.add(deviceId);
+        }
+      }
+      if (staleIds.size === 0) return;
+      for (const deviceId of staleIds) {
+        lastSeenRef.current.delete(deviceId);
+      }
       setDevices((prev) => {
-        let changed = false;
-        const filtered = prev.filter((device) => {
-          const lastSeen = lastSeenRef.current.get(device.id) || 0;
-          const isFresh = now - lastSeen <= staleDeviceMs;
-          if (!isFresh) {
-            changed = true;
-            lastSeenRef.current.delete(device.id);
-          }
-          return isFresh;
-        });
-        return changed ? filtered : prev;
+        const filtered = prev.filter((device) => !staleIds.has(device.id));
+        return filtered.length === prev.length ? prev : filtered;
       });
     }, cleanupIntervalMs);
 

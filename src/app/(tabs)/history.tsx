@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -33,15 +33,16 @@ const PAGE_SIZE = 10;
 const shadow = { boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)' };
 
 /** Thẻ một bản ghi đo (dạng thẻ của web: thanh màu trên đầu, ngày, huy hiệu, nhịp tim, xác suất). */
-function RecordCard({ record, onPress }: { record: HealthRecordResponse; onPress: () => void }) {
+const RecordCard = React.memo(function RecordCard({ record, onSelect }: { record: HealthRecordResponse; onSelect: (id: HealthRecordResponse['id']) => void }) {
   const { t } = useTranslation('health');
   const meta = getPredictionMeta(record.predictionLabel, record.status);
   const hr = record.hrvFeatures?.HR_mean ? Math.round(Number(record.hrvFeatures.HR_mean)) : null;
   const pct = record.confidence !== null && record.confidence !== undefined ? (record.confidence * 100).toFixed(1) : null;
   const bpm = t('common:units.bpm');
+  const handlePress = useCallback(() => onSelect(record.id), [onSelect, record.id]);
 
   return (
-    <Pressable onPress={onPress} className="bg-white rounded-2xl border border-slate-200/70 overflow-hidden mb-3 active:opacity-80" style={shadow}>
+    <Pressable onPress={handlePress} className="bg-white rounded-2xl border border-slate-200/70 overflow-hidden mb-3 active:opacity-80" style={shadow}>
       <View style={{ height: 6, backgroundColor: meta.dot }} />
       <View className="px-4 pt-3.5 pb-4">
         <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
@@ -66,7 +67,7 @@ function RecordCard({ record, onPress }: { record: HealthRecordResponse; onPress
       </View>
     </Pressable>
   );
-}
+});
 
 function HeaderButton({ onPress, label, children }: { onPress: () => void; label: string; children: React.ReactNode }) {
   return (
@@ -236,6 +237,25 @@ export default function HistoryTab() {
       </View>
     ) : null;
 
+  const handleOpenRecord = useCallback(
+    (id: HealthRecordResponse['id']) => {
+      router.push(`/health-record/${id}` as any);
+    },
+    [router]
+  );
+
+  const keyExtractor = useCallback((item: HealthRecordResponse) => String(item.id), []);
+
+  const renderRecordItem = useCallback(
+    ({ item }: { item: HealthRecordResponse }) => <RecordCard record={item} onSelect={handleOpenRecord} />,
+    [handleOpenRecord]
+  );
+
+  const listContentStyle = useMemo(
+    () => ({ paddingHorizontal: 20, paddingTop: 8, paddingBottom: THEME.layout.dockHeight + insets.bottom + 48 }),
+    [insets.bottom]
+  );
+
   return (
     <ScreenWrapper
       title={t('afibHistory.title')}
@@ -258,12 +278,12 @@ export default function HistoryTab() {
     >
       <FlatList
         data={filtered}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <RecordCard record={item} onPress={() => router.push(`/health-record/${item.id}` as any)} />}
+        keyExtractor={keyExtractor}
+        renderItem={renderRecordItem}
         ListHeaderComponent={header}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={footer}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: THEME.layout.dockHeight + insets.bottom + 48 }}
+        contentContainerStyle={listContentStyle}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => refetch()} tintColor="#0D6EFD" />}

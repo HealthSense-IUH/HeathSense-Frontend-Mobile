@@ -171,7 +171,7 @@ export default function WorkoutHubScreen() {
                     : 6;
 
                 return (
-                  <View key={`step-bar-${idx}-${item.dayNum}`} className="items-center">
+                  <View key={`step-bar-${item.dayNum}`} className="items-center">
                     {/* Vertical Bar */}
                     <View
                       className={`w-3.5 rounded-full ${

@@ -148,6 +148,42 @@
         "title": "Tạo tài khoản HealthSense miễn phí",
         "description": "Lưu trữ lịch sử nhịp tim, dinh dưỡng khoa học và hồ sơ chăm sóc trọn đời."
       }
+    },
+    "authCarousel": {
+      "loginCta": "Đăng nhập",
+      "registerCta": "Đăng ký tài khoản mới",
+      "slides": {
+        "family": {
+          "badge": "Gia đình khỏe mạnh",
+          "title": "Chăm sóc trái tim cho cả nhà mỗi ngày",
+          "description": "Theo dõi nhịp tim, vận động và thói quen lành mạnh ngay trên điện thoại."
+        },
+        "screening": {
+          "badge": "AI Tầm soát Rung nhĩ",
+          "title": "Phát hiện sớm dấu hiệu bất thường từ PPG",
+          "description": "Kết nối vòng đeo thông minh, phân tích sóng mạch và lưu hồ sơ tự động."
+        },
+        "nutrition": {
+          "badge": "Dinh dưỡng Tim mạch",
+          "title": "Thực đơn khoa học cho bữa cơm trọn vị",
+          "description": "Tra cứu 5.900+ thực phẩm ít natri, giàu omega-3 cùng đơn ăn từ bác sĩ."
+        },
+        "doctors": {
+          "badge": "Bác sĩ Tim mạch 1-1",
+          "title": "Kết nối chuyên gia ngay khi cần",
+          "description": "Gửi trực tiếp kết quả đo trong phiên tư vấn và nhận tóm tắt chăm sóc rõ ràng."
+        },
+        "habits": {
+          "badge": "Nhịp sống cân bằng",
+          "title": "Duy trì thói quen vận động nhẹ nhàng",
+          "description": "Đếm bước chân, ghi nhận buổi chạy bộ và giữ nhịp tim ổn định mỗi tuần."
+        },
+        "community": {
+          "badge": "An tâm dài lâu",
+          "title": "Đồng hành bền bỉ qua từng chặng đường",
+          "description": "Biểu đồ xu hướng trực quan giúp bạn và người thân luôn chủ động bảo vệ sức khỏe."
+        }
+      }
     }
   }
 }

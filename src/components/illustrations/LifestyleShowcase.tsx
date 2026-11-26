@@ -1,5 +1,14 @@
-import React from 'react';
-import { Pressable, Text, View, type ImageSourcePropType } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+  type ImageSourcePropType,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowUpRight, HeartPulse, MessageSquareHeart } from 'lucide-react-native';
@@ -104,7 +113,6 @@ export function LifestyleStripBanner({
         className="flex-row items-center pl-4 pr-3 py-3.5"
         style={{ gap: 12 }}
       >
-        {/* Left gradient accent bar */}
         <LinearGradient
           colors={palette.bar}
           start={{ x: 0, y: 0 }}
@@ -320,7 +328,7 @@ export function MemberGreetingHero({
   );
 }
 
-/** Thẻ minh hoạ ấm áp ở đầu trang Đăng nhập / Đăng ký (đồng bộ auth-showcase của Web). */
+/** Thẻ minh hoạ ấm áp ở đầu trang Đăng ký / Đăng nhập. */
 export function AuthWelcomeBanner({
   art,
   eyebrow,
@@ -364,6 +372,148 @@ export function AuthWelcomeBanner({
           />
         </View>
       </LinearGradient>
+    </View>
+  );
+}
+
+export interface AuthCarouselSlide {
+  key: string;
+  art: LifestyleArtKey;
+  tone: LifestyleTone;
+  badge: string;
+  title: string;
+  description: string;
+}
+
+/** Carousel minh hoạ tràn viền ở màn hình chào Đăng nhập (tự chuyển mượt + vuốt tay). */
+export function AuthIllustrationCarousel({
+  slides,
+  paused = false,
+}: {
+  slides: AuthCarouselSlide[];
+  paused?: boolean;
+}) {
+  const { width } = useWindowDimensions();
+  const scrollRef = useRef<ScrollView>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
+  const isDraggingRef = useRef(false);
+
+  const slideWidth = Math.max(280, width - 40);
+
+  const scrollToSlide = useCallback(
+    (index: number) => {
+      activeIndexRef.current = index;
+      setActiveIndex(index);
+      scrollRef.current?.scrollTo({ x: index * slideWidth, animated: true });
+    },
+    [slideWidth]
+  );
+
+  useEffect(() => {
+    if (paused || slides.length <= 1) return;
+    const timer = setInterval(() => {
+      if (isDraggingRef.current) return;
+      const next = (activeIndexRef.current + 1) % slides.length;
+      scrollToSlide(next);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [paused, slides.length, scrollToSlide]);
+
+  const handleMomentumEnd = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const idx = Math.round(event.nativeEvent.contentOffset.x / slideWidth);
+      const clamped = Math.max(0, Math.min(slides.length - 1, idx));
+      activeIndexRef.current = clamped;
+      setActiveIndex(clamped);
+    },
+    [slideWidth, slides.length]
+  );
+
+  return (
+    <View className="w-full items-center">
+      <View style={{ width: slideWidth }} className="overflow-hidden rounded-3xl">
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={() => {
+            isDraggingRef.current = true;
+          }}
+          onScrollEndDrag={() => {
+            isDraggingRef.current = false;
+          }}
+          onMomentumScrollEnd={handleMomentumEnd}
+          decelerationRate="fast"
+        >
+          {slides.map((slide) => {
+            const palette = TONE_MAP[slide.tone];
+            return (
+              <View key={slide.key} style={{ width: slideWidth }} className="px-0.5">
+                <View
+                  className="rounded-3xl bg-white border border-slate-200/90 overflow-hidden"
+                  style={{ boxShadow: '0 10px 28px rgba(15, 23, 42, 0.08)' }}
+                >
+                  <LinearGradient
+                    colors={palette.bar}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ height: 5, width: '100%' }}
+                  />
+                  <View className="p-3 pb-1 bg-white">
+                    <Image
+                      source={LIFESTYLE_ART[slide.art]}
+                      style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18 }}
+                      contentFit="cover"
+                      transition={200}
+                    />
+                  </View>
+                  <View className="px-5 pt-2.5 pb-5 items-center" style={{ gap: 8 }}>
+                    <View
+                      className="rounded-full border px-3 py-1"
+                      style={{ backgroundColor: palette.pillBg, borderColor: palette.pillBorder }}
+                    >
+                      <Text
+                        className="text-[10px] font-bold uppercase tracking-wider"
+                        style={{ color: palette.pillText }}
+                      >
+                        {slide.badge}
+                      </Text>
+                    </View>
+                    <Text className="text-xl font-extrabold text-slate-900 text-center leading-7">
+                      {slide.title}
+                    </Text>
+                    <Text className="text-xs text-slate-600 text-center leading-5 px-1">
+                      {slide.description}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Dot pagination */}
+      <View className="flex-row items-center justify-center mt-4" style={{ gap: 6 }}>
+        {slides.map((slide, idx) => {
+          const active = idx === activeIndex;
+          return (
+            <Pressable
+              key={slide.key}
+              onPress={() => scrollToSlide(idx)}
+              hitSlop={8}
+              style={{
+                height: 7,
+                width: active ? 24 : 7,
+                borderRadius: 999,
+                backgroundColor: active ? '#0D6EFD' : '#CBD5E1',
+              }}
+            />
+          );
+        })}
+      </View>
     </View>
   );
 }

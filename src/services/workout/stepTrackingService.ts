@@ -229,11 +229,11 @@ class StepTrackingService {
               }
             });
             const results = await Promise.all(promises);
+            const stepsByHour = new Map(results.map((r) => [r.hour, r.steps]));
             const hourlyData: HourlyStepData[] = [];
             let totalSteps = 0;
             for (let h = 0; h < 24; h++) {
-              const match = results.find((r) => r.hour === h);
-              const count = match ? match.steps : 0;
+              const count = stepsByHour.get(h) ?? 0;
               hourlyData.push({ hour: h, steps: count });
               totalSteps += count;
             }

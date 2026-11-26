@@ -76,16 +76,19 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
   const fetchData = useCallback(async () => {
     if (!sessionId) return;
     setLoading(true);
-    const [renRes, extRes] = await Promise.allSettled([consultationApi.listSessionRenewals(sessionId), consultationApi.getSessionExtensions(sessionId)]);
-    if (renRes.status === 'fulfilled') {
-      const data = unwrap<ConsultationRenewalResponse[]>(renRes.value);
-      setRenewals(Array.isArray(data) ? data : []);
+    try {
+      const [renRes, extRes] = await Promise.allSettled([consultationApi.listSessionRenewals(sessionId), consultationApi.getSessionExtensions(sessionId)]);
+      if (renRes.status === 'fulfilled') {
+        const data = unwrap<ConsultationRenewalResponse[]>(renRes.value);
+        setRenewals(Array.isArray(data) ? data : []);
+      }
+      if (extRes.status === 'fulfilled') {
+        const data = unwrap<SessionExtensionResponse[]>(extRes.value);
+        setExtensions(Array.isArray(data) ? data : []);
+      }
+    } finally {
+      setLoading(false);
     }
-    if (extRes.status === 'fulfilled') {
-      const data = unwrap<SessionExtensionResponse[]>(extRes.value);
-      setExtensions(Array.isArray(data) ? data : []);
-    }
-    setLoading(false);
   }, [sessionId]);
 
   useEffect(() => {

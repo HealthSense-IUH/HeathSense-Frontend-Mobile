@@ -1,22 +1,36 @@
-import React from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { ArrowLeft, HeartPulse } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowLeft, ArrowRight, HeartPulse, UserPlus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/services/authentication/authStore';
 import { useBleStore } from '@/services/ble-management/bleStore';
 import { LoginForm } from '@/components/features/auth/LoginForm';
 import { LoginRequest } from '@/types/authentication';
 import { LanguageFlagButton } from '@/components/ui/LanguageSwitch';
-import { AuthWelcomeBanner } from '@/components/illustrations/LifestyleShowcase';
+import {
+  AuthIllustrationCarousel,
+  AuthWelcomeBanner,
+  type AuthCarouselSlide,
+} from '@/components/illustrations/LifestyleShowcase';
 
 const BRAND = '#2B6CB0';
 const CANVAS = '#EFF3F6';
 
-/** Hai quầng sáng mờ phía sau thẻ (thiết kế dùng blur; ở đây là gradient tròn nhạt dần). */
 function AmbientGlow() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
@@ -45,14 +59,93 @@ function AmbientGlow() {
 export default function LoginScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const { login, isLoading, error, clearError } = useAuthStore();
   const canGoBack = router.canGoBack();
+
+  // 'welcome' = carousel minh hoạ + nút Login/Register; 'form' = slide mượt sang form đăng nhập
+  const [step, setStep] = useState<'welcome' | 'form'>('welcome');
+  const [slideAnim] = useState(() => new Animated.Value(0));
+
+  const slides = useMemo<AuthCarouselSlide[]>(
+    () => [
+      {
+        key: 'family',
+        art: 'familyPark',
+        tone: 'primary',
+        badge: t('lifestyle.authCarousel.slides.family.badge'),
+        title: t('lifestyle.authCarousel.slides.family.title'),
+        description: t('lifestyle.authCarousel.slides.family.description'),
+      },
+      {
+        key: 'screening',
+        art: 'friendsYoga',
+        tone: 'cyan',
+        badge: t('lifestyle.authCarousel.slides.screening.badge'),
+        title: t('lifestyle.authCarousel.slides.screening.title'),
+        description: t('lifestyle.authCarousel.slides.screening.description'),
+      },
+      {
+        key: 'nutrition',
+        art: 'familyPicnic',
+        tone: 'success',
+        badge: t('lifestyle.authCarousel.slides.nutrition.badge'),
+        title: t('lifestyle.authCarousel.slides.nutrition.title'),
+        description: t('lifestyle.authCarousel.slides.nutrition.description'),
+      },
+      {
+        key: 'doctors',
+        art: 'doctorTeamCare',
+        tone: 'primary',
+        badge: t('lifestyle.authCarousel.slides.doctors.badge'),
+        title: t('lifestyle.authCarousel.slides.doctors.title'),
+        description: t('lifestyle.authCarousel.slides.doctors.description'),
+      },
+      {
+        key: 'habits',
+        art: 'familyGardening',
+        tone: 'warning',
+        badge: t('lifestyle.authCarousel.slides.habits.badge'),
+        title: t('lifestyle.authCarousel.slides.habits.title'),
+        description: t('lifestyle.authCarousel.slides.habits.description'),
+      },
+      {
+        key: 'community',
+        art: 'friendsParkTea',
+        tone: 'success',
+        badge: t('lifestyle.authCarousel.slides.community.badge'),
+        title: t('lifestyle.authCarousel.slides.community.title'),
+        description: t('lifestyle.authCarousel.slides.community.description'),
+      },
+    ],
+    [t]
+  );
+
+  const goToStep = (target: 'welcome' | 'form') => {
+    setStep(target);
+    Animated.timing(slideAnim, {
+      toValue: target === 'form' ? 1 : 0,
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handleBackPress = () => {
+    if (step === 'form') {
+      clearError();
+      goToStep('welcome');
+      return;
+    }
+    if (canGoBack) {
+      router.back();
+    }
+  };
 
   const handleLogin = async (data: LoginRequest) => {
     clearError();
     try {
       await login(data);
-      // Kiểm tra nếu thiết bị BLE đã ghép đôi thì vào Tabs, chưa ghép đôi thì chuyển sang trang Dò tìm BLE Scan
       const knownDevice = useBleStore.getState().knownDevice;
       if (knownDevice) {
         router.replace('/(tabs)' as any);
@@ -64,64 +157,123 @@ export default function LoginScreen() {
     }
   };
 
+  const translateX = slideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -width],
+  });
+
+  const showBackButton = step === 'form' || canGoBack;
+
   return (
     <View style={{ flex: 1, backgroundColor: CANVAS }}>
       <StatusBar style="dark" />
       <AmbientGlow />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Header: nút quay lại (khi có màn trước) + logo */}
-            <View className="flex-row items-center justify-between pt-2 pb-4">
-              {canGoBack ? (
-                <Pressable
-                  onPress={() => router.back()}
-                  accessibilityLabel={t('actions.back')}
-                  className="w-10 h-10 rounded-full bg-white items-center justify-center active:opacity-80"
-                  style={{ boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)' }}
-                >
-                  <ArrowLeft size={22} color="#0B1C30" />
-                </Pressable>
-              ) : (
-                <View className="w-10 h-10" />
-              )}
+        {/* Header cố định phía trên: Nút quay lại + Logo + Đổi ngôn ngữ */}
+        <View className="flex-row items-center justify-between px-5 pt-2 pb-3">
+          {showBackButton ? (
+            <Pressable
+              onPress={handleBackPress}
+              accessibilityLabel={t('actions.back')}
+              className="w-10 h-10 rounded-full bg-white items-center justify-center active:opacity-80"
+              style={{ boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)' }}
+            >
+              <ArrowLeft size={22} color="#0B1C30" />
+            </Pressable>
+          ) : (
+            <View className="w-10 h-10" />
+          )}
 
-              <View
-                className="flex-row items-center rounded-full px-2 py-1"
-                style={{ gap: 6, backgroundColor: 'rgba(255, 255, 255, 0.8)', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)' }}
-              >
-                <View className="w-6 h-6 rounded-full items-center justify-center" style={{ backgroundColor: BRAND }}>
-                  <HeartPulse size={15} color="#FFFFFF" />
-                </View>
-                <Text className="text-lg font-semibold tracking-tight" style={{ color: '#0B1C30' }}>
-                  Health<Text className="font-bold" style={{ color: BRAND }}>Sense</Text>
-                </Text>
+          <View
+            className="flex-row items-center rounded-full px-3 py-1"
+            style={{ gap: 6, backgroundColor: 'rgba(255, 255, 255, 0.85)', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)' }}
+          >
+            <View className="w-6 h-6 rounded-full items-center justify-center" style={{ backgroundColor: BRAND }}>
+              <HeartPulse size={15} color="#FFFFFF" />
+            </View>
+            <Text className="text-lg font-semibold tracking-tight" style={{ color: '#0B1C30' }}>
+              Health<Text className="font-bold" style={{ color: BRAND }}>Sense</Text>
+            </Text>
+          </View>
+
+          <LanguageFlagButton />
+        </View>
+
+        {/* 2 trang trượt ngang: [0] Carousel minh hoạ + CTA | [1] Form Đăng nhập */}
+        <View style={{ flex: 1, overflow: 'hidden' }}>
+          <Animated.View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              width: width * 2,
+              transform: [{ translateX }],
+            }}
+          >
+            {/* PANE 1: Carousel ảnh minh hoạ + Nút Login / Register phía dưới */}
+            <View style={{ width, flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 24, paddingTop: 6 }}>
+              <View style={{ flex: 1, justifyContent: 'center' }}>
+                <AuthIllustrationCarousel slides={slides} paused={step !== 'welcome'} />
               </View>
 
-              <LanguageFlagButton />
+              <View style={{ gap: 10 }} className="pt-4">
+                <Pressable
+                  onPress={() => goToStep('form')}
+                  className="rounded-2xl overflow-hidden active:opacity-90"
+                  style={{ boxShadow: '0 8px 20px rgba(13, 110, 253, 0.28)' }}
+                >
+                  <LinearGradient
+                    colors={['#0D6EFD', '#1D4ED8']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    className="h-13 py-3.5 px-5 flex-row items-center justify-center"
+                    style={{ gap: 8 }}
+                  >
+                    <Text className="text-white text-base font-bold tracking-tight">
+                      {t('lifestyle.authCarousel.loginCta')}
+                    </Text>
+                    <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.4} />
+                  </LinearGradient>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => router.push('/(public)/register' as any)}
+                  className="h-13 py-3.5 px-5 rounded-2xl bg-white border border-slate-200 flex-row items-center justify-center active:opacity-80"
+                  style={{ gap: 8, boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)' }}
+                >
+                  <UserPlus size={17} color="#0D6EFD" strokeWidth={2.2} />
+                  <Text className="text-slate-800 text-sm font-bold">
+                    {t('lifestyle.authCarousel.registerCta')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
 
-            {/* Thẻ minh hoạ + đăng nhập ở giữa phần còn lại của màn hình */}
-            <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 12 }}>
-              <AuthWelcomeBanner
-                art="familyPark"
-                eyebrow={t('lifestyle.banners.login.eyebrow')}
-                title={t('lifestyle.banners.login.title')}
-                description={t('lifestyle.banners.login.description')}
-              />
-              <LoginForm
-                onSubmit={handleLogin}
-                isLoading={isLoading}
-                error={error}
-                onNavigateToRegister={() => router.push('/(public)/register' as any)}
-              />
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+            {/* PANE 2: Form Đăng nhập */}
+            <KeyboardAvoidingView
+              style={{ width, flex: 1 }}
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+              <ScrollView
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32, justifyContent: 'center' }}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                <AuthWelcomeBanner
+                  art="familyPark"
+                  eyebrow={t('lifestyle.banners.login.eyebrow')}
+                  title={t('lifestyle.banners.login.title')}
+                  description={t('lifestyle.banners.login.description')}
+                />
+                <LoginForm
+                  onSubmit={handleLogin}
+                  isLoading={isLoading}
+                  error={error}
+                  onNavigateToRegister={() => router.push('/(public)/register' as any)}
+                />
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </Animated.View>
+        </View>
       </SafeAreaView>
     </View>
   );

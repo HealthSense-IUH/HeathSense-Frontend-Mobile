@@ -51,7 +51,7 @@ export const SportMapView: React.FC<SportMapViewProps> = ({
   const cameraRef = useRef<CameraRef>(null);
 
   const [layerType, setLayerType] = useState<'standard' | 'satellite'>('standard');
-  const [hasFollowedInitialGps, setHasFollowedInitialGps] = useState(false);
+  const hasFollowedInitialGpsRef = useRef(false);
 
   // Lấy dữ liệu tọa độ thật: ưu tiên prop gpsTrack, nếu không có đọc từ WorkoutEngineStore
   const storeTrack = useWorkoutEngineStore((state) => state.gpsTrack);
@@ -147,15 +147,15 @@ export const SportMapView: React.FC<SportMapViewProps> = ({
 
   // Tự động di chuyển Camera đến vị trí người dùng khi bắt được GPS đầu tiên (khi đang tập)
   useEffect(() => {
-    if (!fitBoundsOnMount && latestCoord && !hasFollowedInitialGps && cameraRef.current) {
+    if (!fitBoundsOnMount && latestCoord && !hasFollowedInitialGpsRef.current && cameraRef.current) {
       cameraRef.current.flyTo({
         center: latestCoord,
         zoom: 16.5,
         duration: 1000,
       });
-      setHasFollowedInitialGps(true);
+      hasFollowedInitialGpsRef.current = true;
     }
-  }, [latestCoord, hasFollowedInitialGps, fitBoundsOnMount]);
+  }, [latestCoord, fitBoundsOnMount]);
 
   // Xử lý nút Định vị lại vị trí (Recenter)
   const handleRecenter = () => {

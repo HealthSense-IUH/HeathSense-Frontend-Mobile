@@ -36,12 +36,15 @@ export default function WorkoutCatalogScreen() {
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  // Group into Favorites and Others
+  // Group into Favorites and Others with O(1) Map/Set lookups
+  const exerciseById = new Map(exercises.map((ex) => [ex.id, ex]));
+  const favoriteIdSet = new Set(favoriteIds);
+
   const favoriteExercises = favoriteIds
-    .map((id) => exercises.find((ex) => ex.id === id))
+    .map((id) => exerciseById.get(id))
     .filter((ex): ex is Exercise => Boolean(ex));
 
-  const otherExercises = exercises.filter((ex) => !favoriteIds.includes(ex.id));
+  const otherExercises = exercises.filter((ex) => !favoriteIdSet.has(ex.id));
 
   const handleToggleStar = (exerciseId: string) => {
     const result = toggleFavorite(exerciseId);

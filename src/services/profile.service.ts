@@ -23,7 +23,11 @@ export const profileApi = {
     const presigned = unwrap<AvatarPresignedUrlResponse>(
       await axiosClient.post<ApiResponse<AvatarPresignedUrlResponse>>('/api/users/me/avatar/presigned-url', { fileName, contentType })
     );
-    const blob = await (await fetch(localUri)).blob();
+    const response = await fetch(localUri);
+    if (!response.ok) {
+      throw new Error(`Failed to read local avatar file (HTTP ${response.status})`);
+    }
+    const blob = await response.blob();
     await axios.put(presigned.uploadUrl, blob, { headers: { 'Content-Type': contentType } });
     return presigned.publicUrl;
   },

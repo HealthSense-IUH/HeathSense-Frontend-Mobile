@@ -148,6 +148,42 @@
         "title": "Create your HealthSense account",
         "description": "Keep your heart history, cardiac nutrition, and care summaries in one app."
       }
+    },
+    "authCarousel": {
+      "loginCta": "Sign in",
+      "registerCta": "Create a new account",
+      "slides": {
+        "family": {
+          "badge": "Healthy family",
+          "title": "Care for every heart in your family",
+          "description": "Track heart rhythm, daily activity, and healthy habits from one calm companion app."
+        },
+        "screening": {
+          "badge": "AI AFib Screening",
+          "title": "Spot rhythm irregularities early with PPG",
+          "description": "Pair your wearable sensor, analyze pulse waveforms, and save records automatically."
+        },
+        "nutrition": {
+          "badge": "Cardiac Nutrition",
+          "title": "Heart-smart meals for every table",
+          "description": "Explore 5,900+ low-sodium, omega-3-rich foods alongside physician diet rules."
+        },
+        "doctors": {
+          "badge": "1-on-1 Cardiologists",
+          "title": "Connect with specialists whenever needed",
+          "description": "Share live recordings inside your consultation and receive clear care summaries."
+        },
+        "habits": {
+          "badge": "Balanced routine",
+          "title": "Build joyful daily movement habits",
+          "description": "Track daily steps, outdoor runs, and cardio heart rate zones effortlessly."
+        },
+        "community": {
+          "badge": "Long-term peace",
+          "title": "Stay confident across every milestone",
+          "description": "Clear trend charts help you and your loved ones stay proactive every week."
+        }
+      }
     }
   }
 }

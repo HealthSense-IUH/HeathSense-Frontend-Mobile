@@ -23,7 +23,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <GluestackUIProvider mode="system">
+        <GluestackUIProvider mode="light">
           <BLEProvider>
           <View style={{ flex: 1, backgroundColor: THEME.colors.canvas }}>
             <Stack
