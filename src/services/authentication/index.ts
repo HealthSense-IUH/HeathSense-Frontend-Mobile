@@ -102,6 +102,9 @@ export const getStoredTokens = async () => {
  * Đăng nhập dành cho Mobile (POST /api/auth/mobile/login)
  */
 export const loginApi = async (data: LoginRequest): Promise<MobileLoginResponse> => {
+  // Dọn sạch token cũ trước khi đăng nhập phiên mới (tránh dính session cũ sau khi Redis bị xóa)
+  await clearStoredTokens();
+
   const response = await axiosClient.post<ApiResponse<MobileLoginResponse>>(
     '/api/auth/mobile/login',
     data

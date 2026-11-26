@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BLEProvider } from '@/context/BLEContext';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
@@ -14,11 +14,25 @@ import '@/global.css';
 import '@/i18n';
 
 export default function RootLayout() {
+  const router = useRouter();
+  const segments = useSegments();
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
+
+  // Khi phiên hết hạn / bị xóa trên Redis -> onAuthFailed set isAuthenticated=false -> đẩy ngay về màn đăng nhập
+  useEffect(() => {
+    if (!isInitialized) return;
+    const firstSegment = segments[0];
+    const inPublicGroup = firstSegment === '(public)';
+    if (!isAuthenticated && firstSegment && !inPublicGroup) {
+      router.replace('/(public)/login' as any);
+    }
+  }, [isInitialized, isAuthenticated, segments, router]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

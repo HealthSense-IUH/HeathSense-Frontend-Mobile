@@ -60,7 +60,22 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+const PUBLIC_AUTH_PATHS = [
+  '/api/auth/mobile/login',
+  '/api/auth/mobile/refresh',
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/refresh',
+  '/api/auth/forgot-password/',
+];
+
+const isPublicAuthUrl = (url?: string): boolean => {
+  if (!url) return false;
+  return PUBLIC_AUTH_PATHS.some((path) => url.includes(path));
+};
+
 export const clearStoredTokens = async () => {
+  delete axiosClient.defaults.headers.common['Authorization'];
   try {
     await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
     await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
@@ -75,9 +90,18 @@ export const clearStoredTokens = async () => {
 axiosClient.interceptors.request.use(
   async (config) => {
     try {
-      const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
-      if (accessToken) {
-        config.headers.Authorization = `Bearer ${accessToken}`;
+      // Tuyệt đối không gắn Bearer token cũ lên endpoint login/register/refresh (tránh bị BE chặn 401 INVALID_TOKEN)
+      if (isPublicAuthUrl(config.url)) {
+        if (config.headers) {
+          delete config.headers.Authorization;
+        }
+      } else {
+        const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
+        if (accessToken) {
+          config.headers.Authorization = `Bearer ${accessToken}`;
+        } else if (config.headers) {
+          delete config.headers.Authorization;
+        }
       }
       // Server trả thông báo theo ngôn ngữ đang chọn trên app (giống web: header lang + Accept-Language)
       const lang = currentLanguage();
@@ -100,8 +124,7 @@ axiosClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const isAuthEndpoint = originalRequest.url?.includes('/api/auth/mobile/refresh') ||
-                           originalRequest.url?.includes('/api/auth/mobile/login');
+    const isAuthEndpoint = isPublicAuthUrl(originalRequest.url);
 
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       if (isRefreshing) {

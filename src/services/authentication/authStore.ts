@@ -1,14 +1,17 @@
 import { create } from 'zustand';
 import {
+  clearStoredTokens,
   getProfileApi,
   getStoredTokens,
   getStoredUser,
   loginApi,
   logoutApi,
+  mobileRefreshApi,
   registerApi,
   updateProfileApi,
 } from './index';
 import { setOnAuthFailed } from '@/utils/axiosClient';
+import { queryClient } from '@/utils/queryClient';
 import { LoginRequest, RegisterRequest, UserSession } from '@/types/authentication';
 import i18n from '@/i18n';
 
@@ -44,9 +47,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false 
       });
     } catch (error: any) {
-      set({ 
-        error: error.message || i18n.t('auth:errors.loginFailed'),
-        isLoading: false 
+      const serverMessage = error?.response?.data?.message;
+      set({
+        error: serverMessage || error.message || i18n.t('auth:errors.loginFailed'),
+        isLoading: false,
       });
       throw error;
     }
@@ -58,9 +62,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await registerApi(data);
       set({ isLoading: false });
     } catch (error: any) {
-      set({ 
-        error: error.message || i18n.t('auth:errors.registerFailed'),
-        isLoading: false 
+      const serverMessage = error?.response?.data?.message;
+      set({
+        error: serverMessage || error.message || i18n.t('auth:errors.registerFailed'),
+        isLoading: false,
       });
       throw error;
     }
@@ -80,10 +85,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initializeAuth: async () => {
     try {
       set({ isLoading: true });
-      const { accessToken } = await getStoredTokens();
-      const user = await getStoredUser();
+      const { accessToken, refreshToken, sessionId } = await getStoredTokens();
+      let user = await getStoredUser();
 
       if (accessToken && user) {
+        // Xác thực lại phiên với Redis qua refresh nếu có refreshToken + sessionId:
+        // nếu Redis đã bị xóa/thu hồi phiên (401/403/400), dọn sạch SecureStore ngay thay vì giữ trạng thái đăng nhập giả.
+        if (refreshToken && sessionId) {
+          try {
+            const refreshed = await mobileRefreshApi({ refreshToken, sessionId });
+            if (refreshed?.userSession) {
+              user = refreshed.userSession;
+            }
+          } catch (err: any) {
+            const status = err?.response?.status;
+            if (status === 401 || status === 403 || status === 400) {
+              await clearStoredTokens();
+              queryClient.clear();
+              set({
+                user: null,
+                isAuthenticated: false,
+                isInitialized: true,
+                isLoading: false,
+                error: null,
+              });
+              return;
+            }
+            // Nếu chỉ lỗi mạng tạm thời (offline), vẫn cho mở app bằng session đã lưu
+            console.warn('[authStore] Startup session refresh skipped (offline/transient):', err?.message || err);
+          }
+        }
+
         set({
           user,
           isAuthenticated: true,
@@ -105,6 +137,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             getProfileApi().then((u) => u && set({ user: u })).catch(() => {});
           });
       } else {
+        await clearStoredTokens();
         set({
           user: null,
           isAuthenticated: false,
@@ -137,7 +170,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   clearError: () => set({ error: null }),
 }));
 
-// Cleanly clear store if token refresh permanently fails
+// Cleanly clear store & React Query cache if token refresh permanently fails
 setOnAuthFailed(() => {
+  queryClient.clear();
   useAuthStore.getState().clearUser();
 });
