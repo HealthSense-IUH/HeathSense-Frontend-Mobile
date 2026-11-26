@@ -1,8 +1,17 @@
-import React from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar as RNStatusBar,
+  Text,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HeartPulse } from 'lucide-react-native';
 import { useAuthStore } from '@/services/authentication/authStore';
@@ -16,7 +25,26 @@ const CANVAS = '#EFF3F6';
 export default function RegisterScreen() {
   const { t } = useTranslation('auth');
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { register, isLoading, error, clearError } = useAuthStore();
+  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const showSub = Keyboard.addListener('keyboardDidShow', (event) => {
+      setAndroidKeyboardHeight(event.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setAndroidKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 0);
+  const bottomInset = Math.max(insets.bottom, 16);
 
   const handleRegister = async (data: RegisterRequest) => {
     clearError();
@@ -40,13 +68,28 @@ export default function RegisterScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: CANVAS }}>
       <StatusBar style="dark" />
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
+      <View
+        style={{
+          flex: 1,
+          paddingTop: topInset,
+          paddingBottom: androidKeyboardHeight > 0 ? 0 : bottomInset,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
+      >
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? topInset : 0}
         >
           <ScrollView
-            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 20, justifyContent: 'center' }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 20,
+              paddingTop: 16,
+              paddingBottom: androidKeyboardHeight > 0 ? androidKeyboardHeight + 24 : 24,
+              justifyContent: androidKeyboardHeight > 0 ? 'flex-start' : 'center',
+            }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -86,7 +129,7 @@ export default function RegisterScreen() {
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }

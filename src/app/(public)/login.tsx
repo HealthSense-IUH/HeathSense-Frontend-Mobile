@@ -1,18 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  StatusBar as RNStatusBar,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight, HeartPulse, UserPlus } from 'lucide-react-native';
@@ -24,7 +26,6 @@ import { LoginRequest } from '@/types/authentication';
 import { LanguageFlagButton } from '@/components/ui/LanguageSwitch';
 import {
   AuthIllustrationCarousel,
-  AuthWelcomeBanner,
   type AuthCarouselSlide,
 } from '@/components/illustrations/LifestyleShowcase';
 
@@ -60,12 +61,31 @@ export default function LoginScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { login, isLoading, error, clearError } = useAuthStore();
   const canGoBack = router.canGoBack();
 
   // 'welcome' = carousel minh hoạ + nút Login/Register; 'form' = slide mượt sang form đăng nhập
   const [step, setStep] = useState<'welcome' | 'form'>('welcome');
   const [slideAnim] = useState(() => new Animated.Value(0));
+  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const showSub = Keyboard.addListener('keyboardDidShow', (event) => {
+      setAndroidKeyboardHeight(event.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setAndroidKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 0);
+  const bottomInset = Math.max(insets.bottom, 16);
 
   const slides = useMemo<AuthCarouselSlide[]>(
     () => [
@@ -168,12 +188,23 @@ export default function LoginScreen() {
     <View style={{ flex: 1, backgroundColor: CANVAS }}>
       <StatusBar style="dark" />
       <AmbientGlow />
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
+      <View
+        style={{
+          flex: 1,
+          paddingTop: topInset,
+          paddingBottom: androidKeyboardHeight > 0 ? 0 : bottomInset,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
+      >
         {/* Header cố định phía trên: Nút quay lại + Logo + Đổi ngôn ngữ */}
         <View className="flex-row items-center justify-between px-5 pt-2 pb-3">
           {showBackButton ? (
             <Pressable
-              onPress={handleBackPress}
+              onPress={() => {
+                Keyboard.dismiss();
+                handleBackPress();
+              }}
               accessibilityLabel={t('actions.back')}
               className="w-10 h-10 rounded-full bg-white items-center justify-center active:opacity-80"
               style={{ boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)' }}
@@ -210,7 +241,7 @@ export default function LoginScreen() {
             }}
           >
             {/* PANE 1: Carousel ảnh minh hoạ + Nút Login / Register phía dưới */}
-            <View style={{ width, flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 24, paddingTop: 6 }}>
+            <View style={{ width, flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, paddingTop: 6 }}>
               <View style={{ flex: 1, justifyContent: 'center' }}>
                 <AuthIllustrationCarousel slides={slides} paused={step !== 'welcome'} />
               </View>
@@ -248,22 +279,23 @@ export default function LoginScreen() {
               </View>
             </View>
 
-            {/* PANE 2: Form Đăng nhập */}
+            {/* PANE 2: Form Đăng nhập gọn sạch (không banner thừa, tự đẩy lên khi mở bàn phím) */}
             <KeyboardAvoidingView
               style={{ width, flex: 1 }}
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              keyboardVerticalOffset={Platform.OS === 'ios' ? topInset + 56 : 0}
             >
               <ScrollView
-                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32, justifyContent: 'center' }}
+                contentContainerStyle={{
+                  flexGrow: 1,
+                  paddingHorizontal: 24,
+                  paddingTop: 12,
+                  paddingBottom: androidKeyboardHeight > 0 ? androidKeyboardHeight + 24 : 32,
+                  justifyContent: androidKeyboardHeight > 0 ? 'flex-start' : 'center',
+                }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-                <AuthWelcomeBanner
-                  art="familyPark"
-                  eyebrow={t('lifestyle.banners.login.eyebrow')}
-                  title={t('lifestyle.banners.login.title')}
-                  description={t('lifestyle.banners.login.description')}
-                />
                 <LoginForm
                   onSubmit={handleLogin}
                   isLoading={isLoading}
@@ -274,7 +306,7 @@ export default function LoginScreen() {
             </KeyboardAvoidingView>
           </Animated.View>
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
