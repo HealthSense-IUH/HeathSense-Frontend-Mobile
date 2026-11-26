@@ -13,11 +13,22 @@ let detectorState: 'WAIT_FOR_PEAK' | 'WAIT_FOR_TROUGH' = 'WAIT_FOR_PEAK';
 let cadenceBuffer: number[] = [];
 let lastPedometerSteps: number | null = null;
 
+// Nếu vòng tay BLE vừa gửi bước chân trong 6 giây gần đây, nhường quyền cho vòng tay để không đếm đúp
+const BLE_STEP_PRIORITY_MS = 6000;
+
+const shouldUsePhoneStepSource = () => {
+  const store = useWorkoutEngineStore.getState();
+  if (store.status !== 'ACTIVE') return false;
+  if (store.lastBleStepSyncAt > 0 && Date.now() - store.lastBleStepSyncAt < BLE_STEP_PRIORITY_MS) {
+    return false;
+  }
+  return true;
+};
+
 export const stepMotionService = {
   /**
-   * Start listening to device motion sensors.
-   * Uses Accelerometer as primary (100% universal across all iOS/Android devices without permissions)
-   * and Hardware Pedometer as supplementary if permitted.
+   * Start listening to device motion sensors (single source — avoids double-counting!).
+   * Prefers Hardware Pedometer when available & permitted; falls back cleanly to Accelerometer.
    */
   start: async () => {
     stepMotionService.stop();
@@ -28,12 +39,48 @@ export const stepMotionService = {
     cadenceBuffer = [];
     lastPedometerSteps = null;
 
-    // 1. Accelerometer Step & Motion Detection
+    // 1. Ưu tiên Hardware Pedometer (chính xác hơn, ít hao pin hơn và không bị đếm đúp với Accelerometer)
+    let usingHardwarePedometer = false;
+    try {
+      const isPedometerAvailable = await Pedometer.isAvailableAsync().catch(() => false);
+      if (isPedometerAvailable) {
+        let granted = true;
+        if (typeof Pedometer.requestPermissionsAsync === 'function') {
+          const { status } = await Pedometer.requestPermissionsAsync().catch(() => ({
+            status: 'undetermined',
+          }));
+          granted = status === 'granted';
+        }
+        if (granted) {
+          pedometerSubscription = Pedometer.watchStepCount((result) => {
+            if (typeof result.steps !== 'number' || result.steps < 0) return;
+            if (lastPedometerSteps === null) {
+              lastPedometerSteps = result.steps;
+              return;
+            }
+            const delta = result.steps - lastPedometerSteps;
+            lastPedometerSteps = result.steps;
+            if (delta > 0 && shouldUsePhoneStepSource()) {
+              useWorkoutEngineStore.getState().addSteps(delta);
+            }
+          });
+          usingHardwarePedometer = true;
+        }
+      }
+    } catch {
+      usingHardwarePedometer = false;
+    }
+
+    // 2. Fallback: Accelerometer Step & Motion Detection (chỉ chạy khi không có Hardware Pedometer)
+    if (usingHardwarePedometer) return;
+
     try {
       const isAccAvailable = await Accelerometer.isAvailableAsync().catch(() => true);
       if (isAccAvailable) {
         Accelerometer.setUpdateInterval(40); // 25 Hz
         accelerometerSubscription = Accelerometer.addListener((data) => {
+          if (!shouldUsePhoneStepSource()) return;
+
           const rawMag = Math.sqrt(data.x * data.x + data.y * data.y + data.z * data.z);
           // Low-pass filter to smooth out high-frequency jitter
           filteredMag = filteredMag * 0.65 + rawMag * 0.35;
@@ -91,35 +138,6 @@ export const stepMotionService = {
       }
     } catch (err) {
       console.warn('Failed to start Accelerometer step tracking:', err);
-    }
-
-    // 2. Hardware Pedometer as supplementary listener if supported & permitted
-    try {
-      const isPedometerAvailable = await Pedometer.isAvailableAsync().catch(() => false);
-      if (isPedometerAvailable) {
-        if (typeof Pedometer.requestPermissionsAsync === 'function') {
-          const { status } = await Pedometer.requestPermissionsAsync().catch(() => ({
-            status: 'undetermined',
-          }));
-          if (status !== 'granted') return;
-        }
-
-        pedometerSubscription = Pedometer.watchStepCount((result) => {
-          if (typeof result.steps !== 'number' || result.steps < 0) return;
-          if (lastPedometerSteps === null) {
-            lastPedometerSteps = result.steps;
-            return;
-          }
-          const delta = result.steps - lastPedometerSteps;
-          lastPedometerSteps = result.steps;
-          if (delta > 0) {
-            const store = useWorkoutEngineStore.getState();
-            store.addSteps(delta);
-          }
-        });
-      }
-    } catch {
-      // Pedometer not available or denied; accelerometer is already running
     }
   },
 

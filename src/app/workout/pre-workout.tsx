@@ -53,7 +53,15 @@ export default function PreWorkoutScreen() {
   const [minutes, setMinutes] = useState<number>(30);
   const [seconds, setSeconds] = useState<number>(0);
 
+  // Sets target value (for SETS_REST exercises)
+  const [setsValue, setSetsValue] = useState<number>(
+    exercise?.defaultTargetType === 'SETS' && exercise?.defaultTargetValue
+      ? exercise.defaultTargetValue
+      : 3
+  );
+
   const isGpsSport = exercise?.trackingType === 'DISTANCE_GPS';
+  const isSetsSport = exercise?.trackingType === 'SETS_REST';
 
   // Target title dropdown text
   const getDropdownLabel = () => {
@@ -64,6 +72,8 @@ export default function PreWorkoutScreen() {
         return t('preWorkout.target.time');
       case 'CALORIES':
         return t('preWorkout.target.calories');
+      case 'SETS':
+        return t('preWorkout.target.sets');
       case 'NONE':
       default:
         return t('preWorkout.target.none');
@@ -113,6 +123,13 @@ export default function PreWorkoutScreen() {
     }));
   }, []);
 
+  const setsData: WheelPickerItem[] = useMemo(() => {
+    return Array.from({ length: 20 }, (_, i) => ({
+      label: String(i + 1),
+      value: i + 1,
+    }));
+  }, []);
+
   const handleStart = () => {
     let finalValue = 0;
     if (targetType === 'DISTANCE') {
@@ -121,6 +138,8 @@ export default function PreWorkoutScreen() {
       finalValue = hours * 3600 + minutes * 60 + seconds;
     } else if (targetType === 'CALORIES') {
       finalValue = calorieValue;
+    } else if (targetType === 'SETS') {
+      finalValue = setsValue;
     }
 
     setupWorkout(exercise, targetType, finalValue, undefined, pauseOnTarget);
@@ -427,6 +446,20 @@ export default function PreWorkoutScreen() {
                   />
                 </View>
               )}
+
+              {targetType === 'SETS' && (
+                <View className="items-center justify-center w-full my-auto">
+                  <WheelPicker
+                    data={setsData}
+                    selectedValue={setsValue}
+                    onValueChange={setSetsValue}
+                    itemHeight={46}
+                    unit={t('preWorkout.setsUnit')}
+                    width={180}
+                    fontSize={36}
+                  />
+                </View>
+              )}
             </View>
 
             {/* Toggle switch for non-GPS */}
@@ -525,6 +558,30 @@ export default function PreWorkoutScreen() {
                   {t('preWorkout.target.distance')}
                 </Text>
                 {targetType === 'DISTANCE' && (
+                  <Check color="#10B981" size={20} strokeWidth={2.6} />
+                )}
+              </Pressable>
+            )}
+
+            {/* Option 2b: Mục tiêu số hiệp (SETS_REST exercises) */}
+            {isSetsSport && (
+              <Pressable
+                onPress={() => {
+                  setTargetType('SETS');
+                  setShowDropdown(false);
+                }}
+                className="flex-row items-center justify-between py-3.5 px-3 border-b border-slate-100 active:bg-slate-50"
+              >
+                <Text
+                  className={`text-base ${
+                    targetType === 'SETS'
+                      ? 'text-emerald-600 font-bold'
+                      : 'text-slate-800 font-medium'
+                  }`}
+                >
+                  {t('preWorkout.target.sets')}
+                </Text>
+                {targetType === 'SETS' && (
                   <Check color="#10B981" size={20} strokeWidth={2.6} />
                 )}
               </Pressable>

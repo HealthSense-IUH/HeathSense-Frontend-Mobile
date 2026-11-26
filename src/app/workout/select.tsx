@@ -208,7 +208,7 @@ export default function SelectExerciseScreen() {
         visible={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onCreated={(id) => {
-          const created = exercises.find((e) => e.id === id);
+          const created = useWorkoutCatalogStore.getState().getExerciseById(id);
           if (created) handleSelect(created);
         }}
       />

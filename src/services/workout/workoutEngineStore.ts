@@ -64,6 +64,8 @@ interface WorkoutEngineState {
 
   isScreenLocked: boolean;
   pauseOnTarget: boolean;
+  hasAutoPausedForTarget: boolean;
+  lastBleStepSyncAt: number;
   userWeightKg: number;
   userHeightCm: number;
   userAge: number;
@@ -84,7 +86,7 @@ interface WorkoutEngineState {
   setTarget: (targetType: WorkoutTargetType, targetValue: number) => void;
   setPauseOnTarget: (pause: boolean) => void;
   startCountdown: () => void;
-  startActiveWorkout: () => void;
+  startActiveWorkout: (sendStartBleCmd?: boolean) => void;
   pauseWorkout: () => void;
   resumeWorkout: () => void;
   finishWorkout: () => WorkoutSession | null;
@@ -93,6 +95,7 @@ interface WorkoutEngineState {
   toggleScreenLock: () => void;
   completeSetAndRest: (restDurationSec?: number) => void;
   skipRest: () => void;
+  markBleStepSourceActive: () => void;
   updateGpsLocation: (coord: Omit<GpsCoordinate, 'timestamp'>) => void;
   addSteps: (
     steps: number,
@@ -135,6 +138,8 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
 
   isScreenLocked: false,
   pauseOnTarget: false,
+  hasAutoPausedForTarget: false,
+  lastBleStepSyncAt: 0,
   userWeightKg: 65,
   userHeightCm: 170,
   userAge: 25,
@@ -157,6 +162,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
     if (restIntervalTimer) clearInterval(restIntervalTimer);
 
     heartRateSamples = [];
+    lastMovementTimestamp = 0;
 
     const isWeightNum = typeof profileOrWeight === 'number';
     const weight = isWeightNum
@@ -211,6 +217,8 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       isResting: false,
       restSecondsLeft: 0,
       isScreenLocked: false,
+      hasAutoPausedForTarget: false,
+      lastBleStepSyncAt: 0,
       startedAt: null,
       endedAt: null,
       lastCompletedSession: null,
@@ -243,7 +251,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
     }, 1000);
   },
 
-  startActiveWorkout: () => {
+  startActiveWorkout: (sendStartBleCmd = true) => {
     if (workoutIntervalTimer) clearInterval(workoutIntervalTimer);
 
     const now = Date.now();
@@ -252,8 +260,10 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       startedAt: get().startedAt || now,
     });
 
-    // Phát lệnh BLE khởi chạy chế độ tập luyện trên ESP32
-    sendBleWorkoutCommand('CMD:WORKOUT_START');
+    // Chỉ gửi CMD:WORKOUT_START khi bắt đầu buổi tập mới (tránh reset bước chân lúc Resume)
+    if (sendStartBleCmd) {
+      sendBleWorkoutCommand('CMD:WORKOUT_START');
+    }
 
     workoutIntervalTimer = setInterval(() => {
       const {
@@ -343,14 +353,15 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
         currentCadenceSpm: finalCadence,
       });
 
-      // Check target goal completion for automatic pause if requested
-      const { pauseOnTarget, targetType, targetValue } = get();
-      if (pauseOnTarget && targetType !== 'NONE' && targetValue > 0) {
+      // Check target goal completion for automatic pause ONCE if requested (avoid infinite pause after Resume)
+      const { pauseOnTarget, hasAutoPausedForTarget, targetType, targetValue } = get();
+      if (pauseOnTarget && !hasAutoPausedForTarget && targetType !== 'NONE' && targetValue > 0) {
         let reached = false;
         if (targetType === 'TIME' && nextSeconds >= targetValue) reached = true;
         if (targetType === 'CALORIES' && nextActiveCalories >= targetValue) reached = true;
         if (targetType === 'DISTANCE' && currentDistanceKm >= targetValue) reached = true;
         if (reached) {
+          set({ hasAutoPausedForTarget: true });
           get().pauseWorkout();
         }
       }
@@ -371,7 +382,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
   },
 
   resumeWorkout: () => {
-    get().startActiveWorkout();
+    get().startActiveWorkout(false);
     sendBleWorkoutCommand('CMD:WORKOUT_RESUME');
   },
 
@@ -453,9 +464,25 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
   },
 
   resetWorkout: () => {
-    if (workoutIntervalTimer) clearInterval(workoutIntervalTimer);
-    if (countdownIntervalTimer) clearInterval(countdownIntervalTimer);
-    if (restIntervalTimer) clearInterval(restIntervalTimer);
+    const prevStatus = get().status;
+    if (workoutIntervalTimer) {
+      clearInterval(workoutIntervalTimer);
+      workoutIntervalTimer = null;
+    }
+    if (countdownIntervalTimer) {
+      clearInterval(countdownIntervalTimer);
+      countdownIntervalTimer = null;
+    }
+    if (restIntervalTimer) {
+      clearInterval(restIntervalTimer);
+      restIntervalTimer = null;
+    }
+    lastMovementTimestamp = 0;
+
+    // Nếu thoát giữa chừng khi vòng tay đang ở MODE_WORKOUT -> gửi STOP để tắt LED tiết kiệm pin
+    if (prevStatus === 'ACTIVE' || prevStatus === 'PAUSED' || prevStatus === 'COUNTDOWN') {
+      sendBleWorkoutCommand('CMD:WORKOUT_STOP');
+    }
 
     // Note: lastWorkoutEndedAt is preserved so the 10-minute cooldown
     // remains active even after leaving the workout summary screen.
@@ -478,6 +505,8 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       isResting: false,
       restSecondsLeft: 0,
       isScreenLocked: false,
+      hasAutoPausedForTarget: false,
+      lastBleStepSyncAt: 0,
       startedAt: null,
       endedAt: null,
     });
@@ -491,23 +520,56 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
     set((state) => ({ isScreenLocked: !state.isScreenLocked }));
   },
 
-  completeSetAndRest: (restDurationSec = 30) => {
-    if (restIntervalTimer) clearInterval(restIntervalTimer);
+  markBleStepSourceActive: () => {
+    set({ lastBleStepSyncAt: Date.now() });
+  },
 
-    const nextCompletedSets = get().completedSets + 1;
-    const nextCurrentSet = get().currentSet + 1;
+  completeSetAndRest: (restDurationSec = 30) => {
+    if (get().status !== 'ACTIVE') return;
+    if (restIntervalTimer) {
+      clearInterval(restIntervalTimer);
+      restIntervalTimer = null;
+    }
+
+    const { completedSets, currentSet, pauseOnTarget, hasAutoPausedForTarget, targetType, targetValue } = get();
+    const nextCompletedSets = completedSets + 1;
+    const nextCurrentSet = currentSet + 1;
+
+    // Kiểm tra đạt mục tiêu số hiệp (nếu người dùng bật tạm dừng khi đạt mục tiêu)
+    if (
+      pauseOnTarget &&
+      !hasAutoPausedForTarget &&
+      targetType === 'SETS' &&
+      targetValue > 0 &&
+      nextCompletedSets >= targetValue
+    ) {
+      set({
+        completedSets: nextCompletedSets,
+        currentSet: nextCurrentSet,
+        isResting: false,
+        restSecondsLeft: 0,
+        hasAutoPausedForTarget: true,
+      });
+      get().pauseWorkout();
+      return;
+    }
 
     set({
       completedSets: nextCompletedSets,
       currentSet: nextCurrentSet,
-      isResting: true,
-      restSecondsLeft: restDurationSec,
+      isResting: restDurationSec > 0,
+      restSecondsLeft: Math.max(0, restDurationSec),
     });
+
+    if (restDurationSec <= 0) return;
 
     restIntervalTimer = setInterval(() => {
       const { restSecondsLeft } = get();
       if (restSecondsLeft <= 1) {
-        if (restIntervalTimer) clearInterval(restIntervalTimer);
+        if (restIntervalTimer) {
+          clearInterval(restIntervalTimer);
+          restIntervalTimer = null;
+        }
         set({ isResting: false, restSecondsLeft: 0 });
       } else {
         set({ restSecondsLeft: restSecondsLeft - 1 });
@@ -524,6 +586,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
   },
 
   updateGpsLocation: (coord) => {
+    if (get().status !== 'ACTIVE') return;
     const timestamp = Date.now();
     const newCoord: GpsCoordinate = { ...coord, timestamp };
 
@@ -583,7 +646,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
   },
 
   addSteps: (steps, derivedSpeedKmh, cadenceSpm, customStrideKm) => {
-    if (steps <= 0) return;
+    if (steps <= 0 || get().status !== 'ACTIVE') return;
     const {
       exercise,
       userHeightCm,

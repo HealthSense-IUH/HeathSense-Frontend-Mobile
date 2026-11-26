@@ -51,6 +51,10 @@ export default function ActiveWorkoutScreen() {
   const currentSpeedKmh = useWorkoutEngineStore((state) => state.currentSpeedKmh);
   const currentSteps = useWorkoutEngineStore((state) => state.currentSteps);
   const currentCadenceSpm = useWorkoutEngineStore((state) => state.currentCadenceSpm);
+  const currentSet = useWorkoutEngineStore((state) => state.currentSet);
+  const completedSets = useWorkoutEngineStore((state) => state.completedSets);
+  const isResting = useWorkoutEngineStore((state) => state.isResting);
+  const restSecondsLeft = useWorkoutEngineStore((state) => state.restSecondsLeft);
   const userHeightCm = useWorkoutEngineStore((state) => state.userHeightCm);
   const userGender = useWorkoutEngineStore((state) => state.userGender);
 
@@ -60,6 +64,8 @@ export default function ActiveWorkoutScreen() {
   const finishWorkout = useWorkoutEngineStore((state) => state.finishWorkout);
   const resetWorkout = useWorkoutEngineStore((state) => state.resetWorkout);
   const toggleScreenLock = useWorkoutEngineStore((state) => state.toggleScreenLock);
+  const completeSetAndRest = useWorkoutEngineStore((state) => state.completeSetAndRest);
+  const skipRest = useWorkoutEngineStore((state) => state.skipRest);
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const hasCelebratedRef = useRef(false);
@@ -72,6 +78,13 @@ export default function ActiveWorkoutScreen() {
 
   const isGpsSport = exercise?.trackingType === 'DISTANCE_GPS';
   const isIndoorStepSport = exercise?.trackingType === 'INDOOR_STEP';
+  const isSetsSport = exercise?.trackingType === 'SETS_REST';
+  const isStepTrackedSport =
+    isIndoorStepSport ||
+    (isGpsSport &&
+      exercise?.id !== 'cycling' &&
+      exercise?.id !== 'open_water_swimming' &&
+      exercise?.id !== 'skiing');
   const exerciseTitle = exercise ? getExerciseName(exercise) : t('common.workout');
 
   // Stride Length Calculation
@@ -84,9 +97,12 @@ export default function ActiveWorkoutScreen() {
   );
   const dynamicStrideCm = Math.round(dynamicStrideM * 100);
 
-  // Target Progress & Goal Reached Logic (DISTANCE, TIME, CALORIES)
+  // Target Progress & Goal Reached Logic (DISTANCE, TIME, CALORIES, SETS)
   const hasTarget =
-    (targetType === 'TIME' || targetType === 'CALORIES' || targetType === 'DISTANCE') &&
+    (targetType === 'TIME' ||
+      targetType === 'CALORIES' ||
+      targetType === 'DISTANCE' ||
+      targetType === 'SETS') &&
     targetValue > 0;
   
   let isGoalReached = false;
@@ -111,6 +127,11 @@ export default function ActiveWorkoutScreen() {
     targetProgressPercent = Math.min(100, Math.max(0, (currentCalories / targetValue) * 100));
     const remainingCal = Math.max(0, Math.round(targetValue - currentCalories));
     targetHeaderText = t('active.remainingCalories', { value: remainingCal });
+  } else if (targetType === 'SETS' && targetValue > 0) {
+    isGoalReached = completedSets >= targetValue;
+    targetProgressPercent = Math.min(100, Math.max(0, (completedSets / targetValue) * 100));
+    const remainingSets = Math.max(0, Math.round(targetValue - completedSets));
+    targetHeaderText = t('active.remainingSets', { value: remainingSets });
   }
 
   // Format running pace: m'ss"
@@ -179,18 +200,18 @@ export default function ActiveWorkoutScreen() {
     };
   }, [status, isGpsSport]);
 
-  // Real-time Motion & Step Tracking: Tự động đếm bước, tính tốc độ & nhịp SPM qua cảm biến điện thoại
+  // Real-time Motion & Step Tracking: Chỉ kích hoạt với bài tập đếm bước (Đi bộ/Chạy/Leo thang)
   useEffect(() => {
-    if (status === 'ACTIVE') {
+    if (isStepTrackedSport && status === 'ACTIVE') {
       void stepMotionService.start();
-    } else if (status === 'PAUSED' || status === 'COMPLETED' || status === 'IDLE') {
+    } else {
       stepMotionService.stop();
     }
 
     return () => {
       stepMotionService.stop();
     };
-  }, [status]);
+  }, [status, isStepTrackedSport]);
 
   // Format seconds to mm:ss or hh:mm:ss
   const formatDuration = (totalSecs: number) => {
@@ -944,6 +965,106 @@ export default function ActiveWorkoutScreen() {
                     </View>
                   </View>
                 </View>
+              </View>
+            </View>
+          </View>
+        ) : isSetsSport ? (
+          /* ========================================================================= */
+          /* SETS & REST WORKOUT ACTIVE & PAUSED (Gym, Calisthenics, HIIT, Boxing)     */
+          /* ========================================================================= */
+          <View className="flex-1 justify-between mb-3 mt-1">
+            {/* Top Card: Set Counter & Rest Countdown */}
+            <View
+              className="bg-white rounded-[32px] p-6 shadow-sm flex-1 items-center justify-center mb-3"
+              style={{
+                shadowColor: 'rgba(15, 23, 42, 0.04)',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 1,
+                shadowRadius: 12,
+                elevation: 2,
+              }}
+            >
+              {isResting ? (
+                <>
+                  <Text className="text-emerald-600 text-xs font-bold uppercase tracking-wider mb-1">
+                    {t('active.resting')}
+                  </Text>
+                  <Text className="text-[54px] font-black tracking-tight text-emerald-600">
+                    {t('active.restSeconds', { seconds: restSecondsLeft })}
+                  </Text>
+                  <Text className="text-xs text-slate-500 mt-1 mb-4">
+                    {t('active.completedSets')}: {completedSets}
+                    {targetType === 'SETS' && targetValue > 0 ? ` / ${targetValue}` : ''}
+                  </Text>
+                  <Pressable
+                    onPress={skipRest}
+                    className="px-6 py-2.5 rounded-full bg-slate-900 active:opacity-80"
+                  >
+                    <Text className="text-white font-bold text-sm">{t('active.skipRest')}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text className="text-[#788292] text-xs font-semibold uppercase tracking-wider mb-1">
+                    {t('active.currentSet')}
+                  </Text>
+                  <Text
+                    className={`text-[54px] font-black tracking-tight ${
+                      status === 'PAUSED' ? 'text-slate-300' : 'text-[#1E232A]'
+                    }`}
+                  >
+                    #{currentSet}
+                  </Text>
+                  <Text className="text-xs text-slate-500 mt-1 mb-4">
+                    {t('active.completedSets')}: {completedSets}
+                    {targetType === 'SETS' && targetValue > 0 ? ` / ${targetValue}` : ''}
+                  </Text>
+                  <Pressable
+                    disabled={status !== 'ACTIVE'}
+                    onPress={() => completeSetAndRest(30)}
+                    className={`px-7 py-3 rounded-full ${
+                      status === 'ACTIVE'
+                        ? 'bg-emerald-600 active:bg-emerald-700'
+                        : 'bg-slate-200'
+                    }`}
+                  >
+                    <Text
+                      className={`font-bold text-sm ${
+                        status === 'ACTIVE' ? 'text-white' : 'text-slate-400'
+                      }`}
+                    >
+                      {t('active.completeSet', { set: currentSet })}
+                    </Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+
+            {/* Bottom 3 Compact Metric Cards: Duration, Calories, Heart Rate */}
+            <View className="flex-row gap-2.5">
+              <View className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm items-center justify-center">
+                <Text className="text-[#788292] text-xs font-medium mb-1">
+                  {t('active.duration')}
+                </Text>
+                <Text className="text-[20px] font-extrabold tracking-tight text-[#1E232A]">
+                  {formatDuration(elapsedSeconds)}
+                </Text>
+              </View>
+              <View className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm items-center justify-center">
+                <Text className="text-[#788292] text-xs font-medium mb-1">
+                  {t('active.calories')}
+                </Text>
+                <Text className="text-[20px] font-extrabold tracking-tight text-[#1E232A]">
+                  {Math.round(currentCalories)} kcal
+                </Text>
+              </View>
+              <View className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm items-center justify-center">
+                <Text className="text-[#788292] text-xs font-medium mb-1">
+                  {t('active.heartRate')}
+                </Text>
+                <Text className="text-[20px] font-extrabold tracking-tight text-rose-600">
+                  {currentHeartRate > 0 ? `${currentHeartRate}` : '--'}
+                </Text>
               </View>
             </View>
           </View>

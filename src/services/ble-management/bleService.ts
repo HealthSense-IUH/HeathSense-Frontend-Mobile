@@ -514,8 +514,9 @@ class HuyWatchBleService {
             }
             if (Number.isFinite(steps) && steps >= 0) {
               const workoutEngine = useWorkoutEngineStore.getState();
-              if (workoutEngine.status === 'ACTIVE' || workoutEngine.status === 'PAUSED') {
-                if (this.lastBleWorkoutSteps === null) {
+              if (workoutEngine.status === 'ACTIVE') {
+                workoutEngine.markBleStepSourceActive();
+                if (this.lastBleWorkoutSteps === null || steps < this.lastBleWorkoutSteps) {
                   this.lastBleWorkoutSteps = steps;
                 } else {
                   const delta = steps - this.lastBleWorkoutSteps;
@@ -524,6 +525,8 @@ class HuyWatchBleService {
                   }
                   this.lastBleWorkoutSteps = steps;
                 }
+              } else if (workoutEngine.status === 'IDLE' || workoutEngine.status === 'COMPLETED') {
+                this.lastBleWorkoutSteps = null;
               }
             }
           }
