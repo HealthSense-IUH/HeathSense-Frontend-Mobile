@@ -19,7 +19,8 @@
     "expo-device",
     "expo-font",
     "tailwind-variants",
-    "expo-updates"
+    "expo-updates",
+    "@expo/ngrok"
   ],
   "ignoreExportsUsedInFile": true
 }

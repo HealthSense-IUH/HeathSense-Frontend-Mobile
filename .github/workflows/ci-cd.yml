@@ -9,7 +9,7 @@ on:
 
 jobs:
   lint:
-    name: ESLint Validation
+    name: ESLint & Type Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,10 +22,13 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm ci
 
       - name: Run ESLint
         run: npm run lint
+
+      - name: Run TypeScript type check
+        run: npm run typecheck
 
   knip:
     name: Knip Dead Code Scan
@@ -41,10 +44,10 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm ci
 
       - name: Run Knip Scan
-        run: npm run knip || true
+        run: npm run knip
 
   doctor:
     name: React Doctor Audit
@@ -60,7 +63,7 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm ci
 
       - name: Run React Doctor
         run: npm run doctor
@@ -89,7 +92,7 @@ jobs:
           packager: npm
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm ci
 
       - name: Build Android APK via EAS
         env:
