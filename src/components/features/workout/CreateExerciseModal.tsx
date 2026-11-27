@@ -23,16 +23,14 @@ const CATEGORIES: ExerciseCategory[] = [
   'GENERAL',
   'AEROBIC',
   'FREE_WEIGHT',
-  'MACHINE_WEIGHT',
-  'WILDERNESS',
   'WATER',
-  'WINTER',
   'BALL',
 ];
 
 const TRACKING_TYPES: TrackingMetricType[] = [
   'TIME_CALORIES',
   'DISTANCE_GPS',
+  'INDOOR_STEP',
   'SETS_REST',
 ];
 

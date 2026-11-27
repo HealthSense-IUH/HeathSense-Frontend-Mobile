@@ -18,16 +18,15 @@ import { getCategoryLabel, getExerciseName } from '@/services/workout/workoutI18
 import { THEME } from '@/constants/theme';
 import { useTranslation } from 'react-i18next';
 
-const CATEGORIES: (ExerciseCategory | 'ALL')[] = [
-  'ALL',
+const CATEGORY_ORDER: ExerciseCategory[] = [
   'GENERAL',
   'AEROBIC',
   'FREE_WEIGHT',
+  'WATER',
+  'BALL',
   'MACHINE_WEIGHT',
   'WILDERNESS',
-  'WATER',
   'WINTER',
-  'BALL',
 ];
 
 export default function SelectExerciseScreen() {
@@ -41,7 +40,10 @@ export default function SelectExerciseScreen() {
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const categories = CATEGORIES;
+  const categories: (ExerciseCategory | 'ALL')[] = [
+    'ALL',
+    ...CATEGORY_ORDER.filter((cat) => exercises.some((ex) => ex.category === cat)),
+  ];
 
   const filteredExercises = exercises.filter((ex) => {
     const matchesCategory = selectedCategory === 'ALL' || ex.category === selectedCategory;
