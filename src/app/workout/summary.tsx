@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   Pressable,
+  Share,
   TextInput,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -11,7 +12,6 @@ import {
   ArrowLeft,
   Share2,
   Pencil,
-  MoreVertical,
   FileText,
   Check,
   MapPin,
@@ -54,6 +54,7 @@ export default function WorkoutSummaryScreen() {
   const totalCalories = Number(params.totalCalories) || session?.totalCalories || caloriesBurned;
   const avgHeartRate = Number(params.avgHeartRate) || session?.avgHeartRate;
   const totalSteps = Number(params.totalSteps) || session?.totalSteps;
+  const completedSets = Number(params.completedSets) || session?.completedSets;
   const avgSpeedKmh = Number(params.avgSpeedKmh) || session?.avgSpeedKmh;
   const [startedAt] = useState(() => Number(params.startedAt) || session?.startedAt || Date.now());
 
@@ -117,6 +118,7 @@ export default function WorkoutSummaryScreen() {
     session?.trackingType === 'INDOOR_STEP' ||
     exerciseId.includes('walk') ||
     exerciseId.includes('run') ||
+    exerciseId.includes('treadmill') ||
     exerciseId.includes('cycl') ||
     exerciseId.includes('hik') ||
     Boolean(effectiveGpsTrack && effectiveGpsTrack.length >= 2) ||
@@ -153,6 +155,22 @@ export default function WorkoutSummaryScreen() {
     });
   };
 
+  const handleShare = () => {
+    const lines = [
+      `HealthSense — ${displayExerciseName}`,
+      `${t('summary.totalTime')}: ${formatDuration(durationSeconds)}`,
+      ...(isDistanceSport && resolvedDistanceKm > 0
+        ? [`${t('summary.distance')}: ${formatWorkoutDecimal(resolvedDistanceKm, 2)} km`]
+        : []),
+      ...(completedSets && completedSets > 0
+        ? [`${t('active.completedSets')}: ${completedSets} ${t('preWorkout.setsUnit')}`]
+        : []),
+      `${t('summary.activeCalories')}: ${caloriesBurned} kcal`,
+      ...(avgHeartRate && avgHeartRate > 0 ? [`${t('summary.avgHeartRate')}: ${avgHeartRate} bpm`] : []),
+    ];
+    void Share.share({ message: lines.join('\n') }).catch(() => {});
+  };
+
   return (
     <ScreenWrapper statusBarStyle="light">
       <View style={{ flex: 1, backgroundColor: themeConfig.bgColor }}>
@@ -182,15 +200,22 @@ export default function WorkoutSummaryScreen() {
             </Pressable>
 
             <View className="flex-row items-center gap-2">
-              <Pressable className="w-10 h-10 rounded-full items-center justify-center active:opacity-70" hitSlop={6}>
+              <Pressable
+                onPress={handleShare}
+                className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
+                hitSlop={6}
+              >
                 <Share2 color="#FFFFFF" size={20} />
               </Pressable>
-              <Pressable className="w-10 h-10 rounded-full items-center justify-center active:opacity-70" hitSlop={6}>
-                <Pencil color="#FFFFFF" size={20} />
-              </Pressable>
-              <Pressable className="w-10 h-10 rounded-full items-center justify-center active:opacity-70" hitSlop={6}>
-                <MoreVertical color="#FFFFFF" size={20} />
-              </Pressable>
+              {session ? (
+                <Pressable
+                  onPress={() => inputRef.current?.focus()}
+                  className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
+                  hitSlop={6}
+                >
+                  <Pencil color="#FFFFFF" size={20} />
+                </Pressable>
+              ) : null}
             </View>
           </View>
 
@@ -372,6 +397,19 @@ export default function WorkoutSummaryScreen() {
                 <Text className="text-slate-900 font-bold text-2xl tracking-tight">
                   {totalSteps}{' '}
                   <Text className="text-base font-normal text-slate-700">{t('common:units.steps')}</Text>
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Card 5b: Số hiệp đã hoàn thành (SETS_REST) */}
+            {completedSets && completedSets > 0 ? (
+              <View className="w-[48%] bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+                <Text className="text-emerald-600 font-semibold text-xs mb-1.5">
+                  {t('active.completedSets')}
+                </Text>
+                <Text className="text-slate-900 font-bold text-2xl tracking-tight">
+                  {completedSets}{' '}
+                  <Text className="text-base font-normal text-slate-700">{t('preWorkout.setsUnit')}</Text>
                 </Text>
               </View>
             ) : null}

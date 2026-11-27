@@ -10,7 +10,6 @@ import { safeRouter } from '@/utils/safeNavigation';
 import {
   ArrowLeft,
   Plus,
-  MoreVertical,
   Star,
   ListOrdered,
   PlusCircle,
@@ -77,20 +76,12 @@ export default function WorkoutCatalogScreen() {
         </Pressable>
       }
       headerRight={
-        <View className="flex-row items-center gap-1">
-          <Pressable
-            onPress={() => setShowAddMenu(true)}
-            className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
-          >
-            <Plus color={THEME.colors.textPrimary} size={24} />
-          </Pressable>
-          <Pressable
-            onPress={() => setShowAddMenu(true)}
-            className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
-          >
-            <MoreVertical color={THEME.colors.textPrimary} size={20} />
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => setShowAddMenu(true)}
+          className="w-10 h-10 rounded-full items-center justify-center active:opacity-70"
+        >
+          <Plus color={THEME.colors.textPrimary} size={24} />
+        </Pressable>
       }
     >
       <ScrollView className="flex-1 px-4 pt-2 bg-slate-50" showsVerticalScrollIndicator={false}>

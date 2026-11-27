@@ -3,7 +3,7 @@ import { View, Text, ScrollView, Pressable } from 'react-native';
 import { safeRouter } from '@/utils/safeNavigation';
 import {
   ArrowLeft,
-  User,
+  History,
   MoreVertical,
   Award,
   ChevronRight,
@@ -98,11 +98,11 @@ export default function WorkoutHubScreen() {
       headerRight={
         <View className="flex-row items-center gap-2">
           <Pressable
-            onPress={() => {}}
+            onPress={() => safeRouter.navigate('/workout/history')}
             className="w-9 h-9 rounded-full bg-white border border-slate-200/80 items-center justify-center shadow-sm active:opacity-70"
             hitSlop={6}
           >
-            <User color="#475569" size={18} />
+            <History color="#475569" size={18} />
           </Pressable>
           <Pressable
             onPress={() => safeRouter.navigate('/workout/catalog')}

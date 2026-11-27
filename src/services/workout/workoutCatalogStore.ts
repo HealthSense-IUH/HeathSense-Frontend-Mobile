@@ -10,7 +10,7 @@ import {
 } from './workoutTypes';
 import { SEED_EXERCISES } from './exerciseSeedData';
 import i18n from '@/i18n';
-import { getMonthShort, getWeekdayShort } from './workoutI18n';
+import { getExerciseName, getMonthShort, getWeekdayShort } from './workoutI18n';
 import { workoutApiService } from './workoutApiService';
 
 const storage = createMMKV({
@@ -97,7 +97,15 @@ export const useWorkoutCatalogStore = create<WorkoutCatalogState>((set, get) => 
     []
   );
 
-  const favoriteIdSet = new Set(storedFavorites);
+  const validExerciseIds = new Set([
+    ...SEED_EXERCISES.map((ex) => ex.id),
+    ...storedCustomExercises.map((ex) => ex.id),
+  ]);
+  const sanitizedFavorites = storedFavorites.filter((id) => validExerciseIds.has(id));
+  if (sanitizedFavorites.length !== storedFavorites.length) {
+    saveToStorage(STORAGE_KEYS.FAVORITES, sanitizedFavorites);
+  }
+  const favoriteIdSet = new Set(sanitizedFavorites);
   const initialExercises: Exercise[] = [
     ...SEED_EXERCISES.map((ex) => ({
       ...ex,
@@ -111,7 +119,7 @@ export const useWorkoutCatalogStore = create<WorkoutCatalogState>((set, get) => 
 
   return {
     exercises: initialExercises,
-    favoriteIds: storedFavorites,
+    favoriteIds: sanitizedFavorites,
     routines: storedRoutines,
     sessions: storedSessions,
     selectedCategory: 'ALL',
@@ -279,8 +287,8 @@ export const useWorkoutCatalogStore = create<WorkoutCatalogState>((set, get) => 
               id: s.id ? String(s.id) : `session_${parsedStarted}`,
               exerciseId: s.exerciseCode || s.exerciseId || 'other',
               exerciseName: s.exerciseName || i18n.t('workout:common.exercise'),
-              category: s.category || 'OTHER',
-              trackingType: s.trackingType || 'TIME_ONLY',
+              category: s.category || 'GENERAL',
+              trackingType: s.trackingType || 'TIME_CALORIES',
               iconName: s.iconName || 'Activity',
               startedAt: parsedStarted,
               endedAt: parsedEnded,
@@ -358,7 +366,11 @@ export const useWorkoutCatalogStore = create<WorkoutCatalogState>((set, get) => 
 
       if (searchQuery.trim().length > 0) {
         const query = searchQuery.toLowerCase().trim();
-        result = result.filter((ex) => ex.name.toLowerCase().includes(query));
+        result = result.filter(
+          (ex) =>
+            getExerciseName(ex).toLowerCase().includes(query) ||
+            ex.name.toLowerCase().includes(query)
+        );
       }
 
       return result;
