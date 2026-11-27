@@ -1,6 +1,14 @@
 import axiosClient from '@/utils/axiosClient';
 import type { ApiResponse, PageResponse } from '@/types/base';
-import type { DietPrescription, Food, FoodGroup, ReferenceFood, ReferenceFoodSearchParams, ReferenceFoodSummary } from '@/types/nutrition';
+import type {
+  DietPrescription,
+  Food,
+  FoodGroup,
+  MealEstimate,
+  ReferenceFood,
+  ReferenceFoodSearchParams,
+  ReferenceFoodSummary,
+} from '@/types/nutrition';
 
 const unwrap = <T>(res: { data: ApiResponse<T> | T }): T => {
   const body = res.data as any;
@@ -39,5 +47,13 @@ export const nutritionApi = {
   /** Đơn ăn uống bác sĩ kê cho hội viên đang đăng nhập */
   async getMyDietPrescription(): Promise<DietPrescription> {
     return unwrap<DietPrescription>(await axiosClient.get<ApiResponse<DietPrescription>>('/api/nutrition/diet-prescription/me'));
+  },
+  /** AI ước tính calo & dinh dưỡng tim mạch từ mô tả bữa ăn */
+  async estimateMeal(description: string): Promise<MealEstimate> {
+    return unwrap<MealEstimate>(
+      await axiosClient.post<ApiResponse<MealEstimate>>('/api/nutrition/estimate-meal', {
+        description: description.trim(),
+      })
+    );
   },
 };

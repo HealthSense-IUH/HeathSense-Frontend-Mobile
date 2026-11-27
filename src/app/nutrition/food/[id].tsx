@@ -3,9 +3,10 @@ import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, FileText, Heart, Pill, Scale, Sparkles, Zap } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronLeft, ChevronUp, ExternalLink, FileText, Heart, Pill, Plus, Scale, Sparkles, Zap } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
+import { extractNutrientsForLog, useFoodLogStore } from '@/services/nutrition/foodLogStore';
 import { EVIDENCE_TYPE_LABEL, KEY_NUTRIENT_CODES, formatNutrientAmount } from '@/constants/nutrition';
 import { FoodPhoto, GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
 
@@ -27,6 +28,8 @@ export default function GuidanceFoodScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [showAll, setShowAll] = useState(false);
+  const [logged, setLogged] = useState(false);
+  const addEntry = useFoodLogStore((s) => s.addEntry);
   const { data: food, isLoading } = useQuery({ queryKey: ['nutrition', 'food', id], queryFn: () => nutritionApi.getFood(id), enabled: !!id });
 
   const keyNutrients = food?.nutrients.filter((n) => KEY_NUTRIENT_CODES.includes(n.nutrientCode)) ?? [];
@@ -86,11 +89,32 @@ export default function GuidanceFoodScreen() {
             ) : null}
 
             <View className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
-              <View className="bg-slate-50/60 border-b border-slate-100 p-4 flex-row items-center justify-between">
+              <View className="bg-slate-50/60 border-b border-slate-100 p-4 flex-row items-center justify-between" style={{ gap: 8 }}>
                 <View className="flex-1">
                   <Text className="text-base font-bold text-slate-900">{t('foodDetail.nutritionTitle')}</Text>
                   <Text className="text-[11px] text-slate-500">{t('foodDetail.nutritionSubtitle')}</Text>
                 </View>
+                <Pressable
+                  onPress={() => {
+                    const vals = extractNutrientsForLog(food.nutrients, 1);
+                    addEntry({
+                      name: food.foodNameSpecific,
+                      grams: 100,
+                      ...vals,
+                      source: 'guidance',
+                    });
+                    setLogged(true);
+                  }}
+                  className={`px-3 py-2 rounded-xl flex-row items-center active:opacity-80 ${
+                    logged ? 'bg-emerald-50 border border-emerald-200' : 'bg-primary'
+                  }`}
+                  style={{ gap: 4 }}
+                >
+                  {logged ? <Check size={13} color="#16A34A" /> : <Plus size={13} color="#FFFFFF" />}
+                  <Text className={`text-xs font-bold ${logged ? 'text-emerald-700' : 'text-white'}`}>
+                    {logged ? t('foodLog.loggedButton') : t('foodLog.addButton')}
+                  </Text>
+                </Pressable>
               </View>
               <View className="p-4" style={{ gap: 10 }}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>

@@ -19,16 +19,17 @@ import {
   Lock,
   Unlock,
   Settings,
-  Heart,
 } from 'lucide-react-native';
 import Svg, { Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { SlideToUnlock } from '@/components/features/workout/SlideToUnlock';
 import { SportMapView } from '@/components/features/workout/SportMapView';
+import { LiveHeartRateZoneStrip } from '@/components/features/workout/HeartRateZoneCard';
 import {
   useWorkoutEngineStore,
   getDynamicStrideLengthMeters,
 } from '@/services/workout/workoutEngineStore';
+import { evaluateHeartRateZone } from '@/services/workout/heartRateZones';
 import { locationTrackingService } from '@/services/workout/locationTrackingService';
 import { stepMotionService } from '@/services/workout/stepMotionService';
 import { formatWorkoutDecimal, getExerciseName } from '@/services/workout/workoutI18n';
@@ -56,6 +57,7 @@ export default function ActiveWorkoutScreen() {
   const isResting = useWorkoutEngineStore((state) => state.isResting);
   const restSecondsLeft = useWorkoutEngineStore((state) => state.restSecondsLeft);
   const userHeightCm = useWorkoutEngineStore((state) => state.userHeightCm);
+  const userAge = useWorkoutEngineStore((state) => state.userAge);
   const userGender = useWorkoutEngineStore((state) => state.userGender);
 
   const startCountdown = useWorkoutEngineStore((state) => state.startCountdown);
@@ -69,6 +71,7 @@ export default function ActiveWorkoutScreen() {
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const hasCelebratedRef = useRef(false);
+  const lastHighHrAlertAtRef = useRef(0);
   const [, setActiveMetricPage] = useState<number>(0);
   const metricScrollRef = useRef<ScrollView>(null);
   const [scrollX] = useState(() => new Animated.Value(0));
@@ -180,6 +183,19 @@ export default function ActiveWorkoutScreen() {
       } catch {}
     }
   }, [isGoalReached]);
+
+  // High heart rate safety haptic alert (Zone 5 >= 90% HR_max), throttled to once per 30s
+  useEffect(() => {
+    if (status !== 'ACTIVE' || currentHeartRate <= 0) return;
+    const evalZone = evaluateHeartRateZone(currentHeartRate, userAge);
+    if (!evalZone.isHighAlert) return;
+    const now = Date.now();
+    if (now - lastHighHrAlertAtRef.current < 30000) return;
+    lastHighHrAlertAtRef.current = now;
+    try {
+      Vibration.vibrate([0, 220, 120, 220]);
+    } catch {}
+  }, [status, currentHeartRate, userAge]);
 
   // Trigger countdown automatically on mount if status is READY
   useEffect(() => {
@@ -293,14 +309,13 @@ export default function ActiveWorkoutScreen() {
             </View>
           )}
 
-          {/* Live Heart Rate Chip (If available) */}
+          {/* Live Heart Rate Zone Strip (Dark focus mode) */}
           {currentHeartRate > 0 && (
-            <View className="flex-row items-center justify-center gap-1.5 self-center bg-rose-950/40 border border-rose-800/40 px-3.5 py-1 rounded-full mb-1">
-              <Heart color="#F43F5E" size={14} fill="#F43F5E" />
-              <Text className="text-rose-400 font-bold text-xs">
-                {currentHeartRate} bpm
-              </Text>
-            </View>
+            <LiveHeartRateZoneStrip
+              bpm={currentHeartRate}
+              userAge={userAge}
+              theme="dark"
+            />
           )}
 
           {/* Two Dark Focus Cards */}
@@ -435,6 +450,17 @@ export default function ActiveWorkoutScreen() {
           </View>
         )}
 
+
+        {/* ========================================================================= */}
+        {/* LIVE HEART RATE ZONE BAR (Z1–Z5 + Zone 5 Safety Alert)                    */}
+        {/* ========================================================================= */}
+        {status !== 'COUNTDOWN' && currentHeartRate > 0 && (
+          <LiveHeartRateZoneStrip
+            bpm={currentHeartRate}
+            userAge={userAge}
+            theme="light"
+          />
+        )}
 
         {/* ========================================================================= */}
         {/* STATE 1: COUNTDOWN (3 -> 2 -> 1)                                          */}

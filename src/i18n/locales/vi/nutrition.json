@@ -223,5 +223,47 @@
     "year": "Năm {{year}}",
     "viewSource": "Xem tài liệu gốc",
     "footer": "Dữ liệu dinh dưỡng được trích xuất từ cơ sở dữ liệu USDA Food and Nutrient Database for Dietary Studies (FNDDS 2021-2023). Các thông tin về rung nhĩ và tim mạch chỉ mang tính giáo dục sức khỏe, không thay thế chẩn đoán hoặc phác đồ từ bác sĩ chuyên khoa tim mạch."
+  },
+  "scanMeal": {
+    "title": "Ước tính dinh dưỡng bằng AI",
+    "subtitle": "Nhập mô tả các món ăn bạn vừa dùng — AI sẽ ước tính calo, đạm, tinh bột, chất béo, natri, kali và đánh giá an toàn tim mạch.",
+    "descriptionPlaceholder": "Ví dụ: 1 tô phở bò tái ít nước dùng, 1 quả chuối chín...",
+    "analyzeButton": "Phân tích bữa ăn bằng AI",
+    "analyzing": "AI đang phân tích...",
+    "itemsBreakdown": "Chi tiết từng món ước tính",
+    "matchedFoods": "Món tương đương trong cơ sở dữ liệu",
+    "confidence": {
+      "HIGH": "Độ tin cậy cao",
+      "MEDIUM": "Độ tin cậy trung bình",
+      "LOW": "Ước tính tham khảo"
+    },
+    "examples": {
+      "pho": "1 tô phở bò tái, 1 ly trà đá",
+      "salmonRice": "150g cá hồi áp chảo, 1 chén cơm gạo lứt, rau luộc",
+      "banhMi": "1 ổ bánh mì thịt chả, 1 ly cà phê sữa đá"
+    },
+    "errors": {
+      "emptyInput": "Vui lòng nhập mô tả bữa ăn.",
+      "failed": "Không thể ước tính bữa ăn lúc này. Vui lòng thử lại sau."
+    }
+  },
+  "foodLog": {
+    "title": "Nhật ký ăn uống hôm nay",
+    "subtitleCount": "Đã ghi nhận {{count}} món hôm nay",
+    "emptySubtitle": "Chưa có món nào hôm nay — bấm “Ghi vào hôm nay” ở bất kỳ món nào để theo dõi calo & muối.",
+    "showItems": "Xem {{count}} món",
+    "hideItems": "Thu gọn",
+    "clearAll": "Xóa hết",
+    "caloriesLabel": "Năng lượng",
+    "sodiumLabel": "Natri (Giới hạn AHA)",
+    "sodiumCautionHint": "Đã vượt 75% giới hạn 2.000 mg natri/ngày — nên ăn nhạt hơn ở các bữa sau.",
+    "sodiumDangerHint": "Đã vượt giới hạn 2.000 mg natri/ngày của AHA! Nên tránh thêm muối/nước chấm hôm nay.",
+    "protein": "Đạm",
+    "carbs": "Tinh bột",
+    "fat": "Chất béo",
+    "potassium": "Kali",
+    "addButton": "Ghi vào hôm nay",
+    "addWithGrams": "Ghi {{grams}} g",
+    "loggedButton": "Đã ghi hôm nay"
   }
 }

@@ -111,6 +111,8 @@ export interface WorkoutSession {
   isHeartRateMonitored: boolean;
   avgHeartRate?: number;
   maxHeartRate?: number;
+  hrZoneSeconds?: [number, number, number, number, number];
+  maxHrUsed?: number;
   note?: string;
 }
 

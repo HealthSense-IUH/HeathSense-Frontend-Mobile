@@ -223,5 +223,47 @@
     "year": "Year {{year}}",
     "viewSource": "View original source",
     "footer": "Nutrition data is taken from the USDA Food and Nutrient Database for Dietary Studies (FNDDS 2021-2023). Information about atrial fibrillation and heart health is for health education only and does not replace a diagnosis or treatment plan from a cardiologist."
+  },
+  "scanMeal": {
+    "title": "AI Meal Nutrition Estimator",
+    "subtitle": "Describe what you ate — AI estimates calories, macros, sodium, potassium, and heart-health notes.",
+    "descriptionPlaceholder": "e.g. 1 bowl of beef pho with less broth, 1 ripe banana...",
+    "analyzeButton": "Analyze meal with AI",
+    "analyzing": "Analyzing with AI...",
+    "itemsBreakdown": "Estimated item breakdown",
+    "matchedFoods": "Matched foods in reference database",
+    "confidence": {
+      "HIGH": "High confidence",
+      "MEDIUM": "Medium confidence",
+      "LOW": "Rough estimate"
+    },
+    "examples": {
+      "pho": "1 bowl of beef pho, 1 glass of iced tea",
+      "salmonRice": "150g pan-seared salmon, 1 bowl brown rice, steamed greens",
+      "banhMi": "1 Vietnamese pork banh mi, 1 iced milk coffee"
+    },
+    "errors": {
+      "emptyInput": "Please enter a meal description.",
+      "failed": "Unable to estimate this meal right now. Please try again later."
+    }
+  },
+  "foodLog": {
+    "title": "Today's Food Log",
+    "subtitleCount": "{{count}} items logged today",
+    "emptySubtitle": "No items logged yet — tap “Log for today” on any food to track calories & sodium.",
+    "showItems": "Show {{count}}",
+    "hideItems": "Hide",
+    "clearAll": "Clear all",
+    "caloriesLabel": "Calories",
+    "sodiumLabel": "Sodium (AHA Limit)",
+    "sodiumCautionHint": "Over 75% of the 2,000 mg daily sodium limit — keep later meals lighter on salt.",
+    "sodiumDangerHint": "Exceeded the 2,000 mg AHA daily sodium limit! Avoid extra salt or salty sauces today.",
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "potassium": "Potassium",
+    "addButton": "Log for today",
+    "addWithGrams": "Log {{grams}} g",
+    "loggedButton": "Logged today"
   }
 }

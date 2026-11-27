@@ -9,6 +9,13 @@ import { useWorkoutCatalogStore } from './workoutCatalogStore';
 import { useBleStore } from '@/services/ble-management/bleStore';
 import { encodePolyline } from '@/utils/polylineEncoder';
 import i18n from '@/i18n';
+import {
+  EMPTY_HR_ZONE_SECONDS,
+  HrZoneSeconds,
+  computeMaxHeartRate,
+  evaluateHeartRateZone,
+  getTotalHrZoneSeconds,
+} from './heartRateZones';
 
 // Decouple bleService to avoid require cycle (bleService <-> workoutEngineStore)
 const sendBleWorkoutCommand = (cmd: string) => {
@@ -50,6 +57,7 @@ interface WorkoutEngineState {
   currentHeartRate: number;
   avgHeartRate?: number;
   maxHeartRate?: number;
+  hrZoneSeconds: HrZoneSeconds;
   currentDistanceKm: number;
   currentSpeedKmh: number;
   currentSteps: number;
@@ -125,6 +133,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
   currentHeartRate: 0,
   avgHeartRate: undefined,
   maxHeartRate: undefined,
+  hrZoneSeconds: [...EMPTY_HR_ZONE_SECONDS] as HrZoneSeconds,
   currentDistanceKm: 0,
   currentSpeedKmh: 0,
   currentSteps: 0,
@@ -207,6 +216,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       currentHeartRate: 0,
       avgHeartRate: undefined,
       maxHeartRate: undefined,
+      hrZoneSeconds: [...EMPTY_HR_ZONE_SECONDS] as HrZoneSeconds,
       currentDistanceKm: 0,
       currentSpeedKmh: 0,
       currentSteps: 0,
@@ -315,7 +325,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       const bmrPerSec = bmrDaily / 86400;
       const nextTotalCalories = nextActiveCalories + bmrPerSec * nextSeconds;
 
-      // 3. Thống kê nhịp tim
+      // 3. Thống kê nhịp tim & tích lũy thời gian theo vùng nhịp tim (Z1–Z5)
       let avgHeartRate: number | undefined;
       let maxHeartRate: number | undefined;
       if (heartRateSamples.length > 0) {
@@ -323,6 +333,21 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
           heartRateSamples.reduce((sum, h) => sum + h, 0) / heartRateSamples.length
         );
         maxHeartRate = Math.max(...heartRateSamples);
+      }
+
+      const prevZones = get().hrZoneSeconds;
+      let nextHrZoneSeconds = prevZones;
+      if (currentBPM >= 40) {
+        const evalZone = evaluateHeartRateZone(currentBPM, userAge);
+        const updated: HrZoneSeconds = [
+          prevZones[0],
+          prevZones[1],
+          prevZones[2],
+          prevZones[3],
+          prevZones[4],
+        ];
+        updated[evalZone.zone - 1] += 1;
+        nextHrZoneSeconds = updated;
       }
 
       // Speed & Cadence decay: If user hasn't moved in > 2.5s, decay speed to 0 and reset cadence
@@ -349,6 +374,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
         currentHeartRate: currentBPM > 0 ? currentBPM : 0,
         avgHeartRate,
         maxHeartRate,
+        hrZoneSeconds: nextHrZoneSeconds,
         currentSpeedKmh: finalSpeed,
         currentCadenceSpm: finalCadence,
       });
@@ -412,6 +438,8 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       gpsTrack,
       avgHeartRate,
       maxHeartRate,
+      hrZoneSeconds,
+      userAge,
     } = get();
 
     if (!exercise) return null;
@@ -448,6 +476,8 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       isHeartRateMonitored: heartRateSamples.length > 0,
       avgHeartRate,
       maxHeartRate,
+      hrZoneSeconds: getTotalHrZoneSeconds(hrZoneSeconds) > 0 ? hrZoneSeconds : undefined,
+      maxHrUsed: getTotalHrZoneSeconds(hrZoneSeconds) > 0 ? computeMaxHeartRate(userAge) : undefined,
     };
 
     // Auto-save to workout history storage
@@ -495,6 +525,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       currentHeartRate: 0,
       avgHeartRate: undefined,
       maxHeartRate: undefined,
+      hrZoneSeconds: [...EMPTY_HR_ZONE_SECONDS] as HrZoneSeconds,
       currentDistanceKm: 0,
       currentSpeedKmh: 0,
       currentSteps: 0,

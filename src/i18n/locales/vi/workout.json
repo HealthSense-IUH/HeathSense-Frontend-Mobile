@@ -338,5 +338,19 @@
     "routePointsCount": "{{count}} điểm tọa độ",
     "startPoint": "Bắt đầu",
     "finishPoint": "Kết thúc"
+  },
+  "hrZones": {
+    "hrMaxShort": "HR tối đa",
+    "highHrAlert": "Nhịp tim vượt ngưỡng an toàn ({{limit}} bpm). Hãy giảm tốc độ và hít thở sâu.",
+    "summaryTitle": "Phân bố vùng nhịp tim",
+    "hrMaxCaption": "HR tối đa: {{maxHr}} bpm",
+    "peakHr": "Đỉnh: {{peak}} bpm",
+    "names": {
+      "z1": "Khởi động",
+      "z2": "Đốt mỡ",
+      "z3": "Cardio",
+      "z4": "Cường độ cao",
+      "z5": "Tối đa"
+    }
   }
 }

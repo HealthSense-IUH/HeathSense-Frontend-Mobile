@@ -19,6 +19,7 @@ import {
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { SportSummaryHeaderGraphic } from '@/components/features/workout/SportSummaryHeaderGraphic';
 import { SportMapView } from '@/components/features/workout/SportMapView';
+import { HeartRateZoneSummaryCard } from '@/components/features/workout/HeartRateZoneCard';
 import { decodePolyline } from '@/utils/polylineEncoder';
 import { getSportThemeConfig } from '@/components/features/workout/sportThemeConfig';
 import { useWorkoutEngineStore } from '@/services/workout/workoutEngineStore';
@@ -427,6 +428,13 @@ export default function WorkoutSummaryScreen() {
               </View>
             ) : null}
           </View>
+
+          {/* Phân bố thời gian theo 5 vùng nhịp tim (Z1–Z5) */}
+          <HeartRateZoneSummaryCard
+            hrZoneSeconds={session?.hrZoneSeconds}
+            maxHeartRate={session?.maxHeartRate}
+            maxHrUsed={session?.maxHrUsed}
+          />
 
           {/* Ghi chú Card (Image 4 Specs - Interactive Editable Note) */}
           <Pressable

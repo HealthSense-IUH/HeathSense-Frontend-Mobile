@@ -338,5 +338,19 @@
     "routePointsCount": "{{count}} GPS points",
     "startPoint": "Start",
     "finishPoint": "Finish"
+  },
+  "hrZones": {
+    "hrMaxShort": "HR max",
+    "highHrAlert": "Heart rate exceeded the safe ceiling ({{limit}} bpm). Slow down and take deep breaths.",
+    "summaryTitle": "Heart rate zone distribution",
+    "hrMaxCaption": "Max HR: {{maxHr}} bpm",
+    "peakHr": "Peak: {{peak}} bpm",
+    "names": {
+      "z1": "Warm-up",
+      "z2": "Fat burn",
+      "z3": "Cardio",
+      "z4": "Anaerobic",
+      "z5": "Peak"
+    }
   }
 }

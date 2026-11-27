@@ -3,11 +3,13 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { Camera, ChevronLeft, ChevronRight, ClipboardList, Search, UtensilsCrossed, X } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, ClipboardList, Search, X } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
 import { DIET_ADVICE_STYLE, DIET_RULE_META, describeRuleThresholds, getGroupIcon } from '@/constants/nutrition';
 import { DietAdviceBadge, FoodPhoto, GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
+import { DailyFoodLogCard } from '@/components/features/nutrition/DailyFoodLogCard';
+import { ScanMealTab } from '@/components/features/nutrition/ScanMealTab';
 import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { formatShortDate } from '@/utils/formatters';
 import { currentIntlLocale } from '@/i18n';
@@ -16,7 +18,6 @@ import type { DietAdviceLevel, DietPrescriptionRule } from '@/types/nutrition';
 type Tab = 'foods' | 'diet' | 'scan';
 const TABS: Tab[] = ['foods', 'diet', 'scan'];
 const LEGEND: DietAdviceLevel[] = ['GOOD', 'OK', 'CAUTION', 'LIMIT', 'UNKNOWN'];
-const SCAN_HIGHLIGHTS = ['recognize', 'portion', 'calculate'] as const;
 
 /** Tab Tra cứu thực phẩm: ô tìm món + lưới nhóm thực phẩm (giống web FoodsTab). */
 function FoodsTab() {
@@ -87,6 +88,8 @@ function FoodsTab() {
           </View>
         ) : null}
       </View>
+
+      <DailyFoodLogCard />
 
       <View>
         <Text className="text-base font-bold text-slate-900">{t('foods.sectionTitle')}</Text>
@@ -274,25 +277,7 @@ export default function NutritionScreen() {
 
         {tab === 'foods' ? <FoodsTab /> : null}
         {tab === 'diet' ? <DietTab onSearchFoods={() => setTab('foods')} /> : null}
-        {tab === 'scan' ? (
-          <View className="rounded-2xl border border-dashed border-border bg-card p-6 items-center" style={{ gap: 10 }}>
-            <View className="h-14 w-14 rounded-2xl bg-primary/10 items-center justify-center">
-              <Camera size={28} color="#0D6EFD" />
-            </View>
-            <View className="px-2.5 py-1 rounded-full bg-amber-100">
-              <Text className="text-[11px] font-bold text-amber-700">{t('common.comingSoon')}</Text>
-            </View>
-            <Text className="text-base font-bold text-foreground text-center">{t('home.scan.title')}</Text>
-            <Text className="text-xs text-muted-foreground text-center leading-5">{t('home.scan.description')}</Text>
-            {SCAN_HIGHLIGHTS.map((h) => (
-              <View key={h} className="flex-row items-center self-stretch" style={{ gap: 8 }}>
-                <UtensilsCrossed size={14} color="#0D6EFD" />
-                <Text className="text-xs text-foreground flex-1">{t(`home.scan.highlights.${h}`)}</Text>
-              </View>
-            ))}
-            <Text className="text-[11px] text-muted-foreground text-center">{t('home.scan.note')}</Text>
-          </View>
-        ) : null}
+        {tab === 'scan' ? <ScanMealTab /> : null}
 
         <Text className="text-[11px] text-slate-500 leading-4 mt-2">
           <Trans t={t} i18nKey="home.disclaimer" components={{ strong: <Text className="font-bold" /> }} />

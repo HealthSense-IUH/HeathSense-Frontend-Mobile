@@ -3,9 +3,10 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { ChevronLeft, Database, Scale } from 'lucide-react-native';
+import { Check, ChevronLeft, Database, Plus, Scale } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
+import { extractNutrientsForLog, useFoodLogStore } from '@/services/nutrition/foodLogStore';
 import { REFERENCE_SOURCES, formatNutrientAmount } from '@/constants/nutrition';
 import { DietAdviceNote, FoodPhoto } from '@/components/features/nutrition/NutritionBadges';
 import type { ReferenceFoodPortion } from '@/types/nutrition';
@@ -18,6 +19,8 @@ export default function ReferenceFoodScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [portionIndex, setPortionIndex] = useState(PER_100);
+  const [logged, setLogged] = useState(false);
+  const addEntry = useFoodLogStore((s) => s.addEntry);
   const { data: food, isLoading } = useQuery({ queryKey: ['nutrition', 'reference-food', id], queryFn: () => nutritionApi.getReferenceFood(id), enabled: !!id });
 
   const portionLabel = (p: ReferenceFoodPortion) => (p.isDefault ? t('databaseFood.defaultPortion') : p.description);
@@ -71,9 +74,34 @@ export default function ReferenceFoodScreen() {
 
             <View className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
               <View className="bg-slate-50/60 border-b border-slate-100 p-4" style={{ gap: 10 }}>
-                <View className="flex-row items-center" style={{ gap: 6 }}>
-                  <Scale size={15} color="#0D6EFD" />
-                  <Text className="text-base font-bold text-slate-900">{t('databaseFood.nutritionTitle')}</Text>
+                <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+                  <View className="flex-row items-center" style={{ gap: 6 }}>
+                    <Scale size={15} color="#0D6EFD" />
+                    <Text className="text-base font-bold text-slate-900">{t('databaseFood.nutritionTitle')}</Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      const vals = extractNutrientsForLog(food.nutrients, factor);
+                      addEntry({
+                        name: food.displayName,
+                        grams,
+                        ...vals,
+                        source: 'reference',
+                      });
+                      setLogged(true);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl flex-row items-center active:opacity-80 ${
+                      logged ? 'bg-emerald-50 border border-emerald-200' : 'bg-primary'
+                    }`}
+                    style={{ gap: 4 }}
+                  >
+                    {logged ? <Check size={13} color="#16A34A" /> : <Plus size={13} color="#FFFFFF" />}
+                    <Text className={`text-xs font-bold ${logged ? 'text-emerald-700' : 'text-white'}`}>
+                      {logged
+                        ? t('foodLog.loggedButton')
+                        : t('foodLog.addWithGrams', { grams: formatNutrientAmount(grams) })}
+                    </Text>
+                  </Pressable>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                   {[{ idx: PER_100, label: '100 g' }, ...food.portions.map((p, i) => ({ idx: i, label: `${portionLabel(p)} (${formatNutrientAmount(p.gramWeight)} g)` }))].map((opt) => {
