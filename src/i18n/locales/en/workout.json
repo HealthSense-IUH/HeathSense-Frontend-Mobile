@@ -259,10 +259,6 @@
   "calendar": {
     "monthYear": "{{monthLong}} {{year}}"
   },
-  "map": {
-    "gpsDetected": "Location found",
-    "gpsSearching": "Searching..."
-  },
   "afib": {
     "workoutInProgress": {
       "title": "AFib screening paused",

@@ -122,7 +122,7 @@
   "nutrientShort": {
     "energy": "Năng lượng",
     "protein": "Đạm (Protein)",
-    "carbohydrate": "Carbs",
+    "carbohydrate": "Tinh bột",
     "fiber": "Chất xơ",
     "fiberCrude": "Xơ thô",
     "sugars": "Đường",
@@ -148,14 +148,14 @@
       "fatTotalG": "Chất béo"
     },
     "allSources": "Tất cả",
-    "placeholder": "Tên tiếng Việt hoặc tiếng Anh, ví dụ: rau muống, giò lụa, salmon...",
+    "placeholder": "Tìm theo tên tiếng Việt, ví dụ: rau muống, cá hồi, yến mạch...",
     "search": "Tìm",
     "resultCount": "{{value}} kết quả",
     "resultCount_one": "{{value}} kết quả",
     "forQuery": "cho",
     "loadError": "Không tải được dữ liệu dinh dưỡng.",
     "empty": "Không tìm thấy thực phẩm phù hợp.",
-    "emptyHint": "Thử tên tiếng Việt (có hoặc không dấu) hoặc tiếng Anh, ví dụ: rau muong, gio lua, chicken, rice."
+    "emptyHint": "Thử gõ tên tiếng Việt (có hoặc không dấu), ví dụ: rau muong, ca hoi, yen mach, sua..."
   },
   "category": {
     "notFound": "Không tìm thấy nhóm thực phẩm.",

@@ -259,10 +259,6 @@
   "calendar": {
     "monthYear": "{{monthLong}} năm {{year}}"
   },
-  "map": {
-    "gpsDetected": "Đã phát hiện",
-    "gpsSearching": "Đang tìm kiếm..."
-  },
   "afib": {
     "workoutInProgress": {
       "title": "Tạm dừng đo Rung nhĩ",

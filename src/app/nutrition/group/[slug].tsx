@@ -274,19 +274,25 @@ export default function NutritionGroupScreen() {
                   foodNames.map((fn) => {
                     const vs = list.filter((f) => f.foodName === fn);
                     const sample = vs.map((v) => v.foodNameSpecific).slice(0, 3).join(', ');
+                    const thumb = vs.find((v) => v.imageUrl)?.imageUrl;
                     return (
-                      <Pressable key={fn} onPress={() => { setSelectedType(fn); setFilter('ALL'); }} className="rounded-2xl border border-emerald-200 bg-white p-4 active:opacity-80" style={{ gap: 6 }}>
-                        <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
-                          <Text className="font-semibold text-slate-900 text-sm flex-1">{fn}</Text>
-                          <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
-                            <Text className="text-[11px] font-medium text-emerald-700">{t('category.itemCount', { count: vs.length })}</Text>
+                      <Pressable key={fn} onPress={() => { setSelectedType(fn); setFilter('ALL'); }} className="rounded-2xl border border-emerald-200 bg-white p-4 active:opacity-80" style={{ gap: 8 }}>
+                        <View className="flex-row items-center" style={{ gap: 10 }}>
+                          <FoodPhoto uri={thumb} className="rounded-xl" style={{ width: 44, height: 44 }} />
+                          <View className="flex-1" style={{ gap: 2 }}>
+                            <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
+                              <Text className="font-semibold text-slate-900 text-sm flex-1">{fn}</Text>
+                              <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+                                <Text className="text-[11px] font-medium text-emerald-700">{t('category.itemCount', { count: vs.length })}</Text>
+                              </View>
+                            </View>
+                            {sample ? (
+                              <Text className="text-xs text-slate-500 leading-4" numberOfLines={2}>
+                                {t('category.includes', { items: `${sample}${vs.length > 3 ? '...' : ''}` })}
+                              </Text>
+                            ) : null}
                           </View>
                         </View>
-                        {sample ? (
-                          <Text className="text-xs text-slate-500 leading-4" numberOfLines={2}>
-                            {t('category.includes', { items: `${sample}${vs.length > 3 ? '...' : ''}` })}
-                          </Text>
-                        ) : null}
                         <View className="pt-2 border-t border-emerald-100 flex-row items-center justify-between">
                           <Text className="text-xs text-emerald-700 font-medium">{t('category.viewOptions')}</Text>
                           <ArrowRight size={13} color="#047857" />
