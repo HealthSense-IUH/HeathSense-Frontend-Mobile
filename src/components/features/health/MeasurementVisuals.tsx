@@ -130,7 +130,7 @@ function PoincarePlot({ nn, width }: { nn: number[]; width: number }) {
       ))}
       <Line x1={sx(lo)} y1={sy(lo)} x2={sx(hi)} y2={sy(hi)} stroke="#94A3B8" strokeDasharray="4 4" strokeWidth={1} />
       {nn.slice(0, -1).map((x, i) => (
-        <Circle key={i} cx={sx(x)} cy={sy(nn[i + 1])} r={2.5} fill={PRIMARY_DARK} fillOpacity={0.65} />
+        <Circle key={`${i}-${x}-${nn[i + 1]}`} cx={sx(x)} cy={sy(nn[i + 1])} r={2.5} fill={PRIMARY_DARK} fillOpacity={0.65} />
       ))}
       <SvgText x={M.left + plotW / 2} y={H - 2} fontSize={9} fill="#64748B" textAnchor="middle">
         NN(n) — ms

@@ -48,9 +48,10 @@ export function SessionContinuationBanner({ session, onSessionRefreshed }: Props
   }, [onSessionRefreshed]);
 
   useEffect(() => {
+    if (!queueV1 || !isActive) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [queueV1, isActive]);
 
   const endsAtMs = session.endsAt ? new Date(session.endsAt).getTime() : 0;
   const isBlockEnded = endsAtMs > 0 && now >= endsAtMs;

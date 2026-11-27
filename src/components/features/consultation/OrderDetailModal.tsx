@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +52,10 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
   const [cancelling, setCancelling] = useState(false);
   // Mốc thời gian lúc tải đơn, để biết link thanh toán đã hết hạn chưa (không gọi Date.now() khi render)
   const [loadedAt, setLoadedAt] = useState(0);
+  const onWalletUpdatedRef = useRef(onWalletUpdated);
+  useEffect(() => {
+    onWalletUpdatedRef.current = onWalletUpdated;
+  }, [onWalletUpdated]);
 
   const load = useCallback(async () => {
     if (!orderId) return;
@@ -61,13 +65,13 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
       const data = unwrap<CreditOrderDetail>(await creditsApi.getOrder(orderId));
       setDetail(data);
       setLoadedAt(Date.now());
-      if (data?.wallet) onWalletUpdated?.(data.wallet);
+      if (data?.wallet) onWalletUpdatedRef.current?.(data.wallet);
     } catch (err) {
       setError(readCreditsError(err, i18n.t('credits:orderDetail.loadError')).message);
     } finally {
       setLoading(false);
     }
-  }, [orderId, onWalletUpdated]);
+  }, [orderId]);
 
   useEffect(() => {
     if (!orderId) return;

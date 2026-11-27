@@ -6,7 +6,7 @@ import {
   Modal,
   Vibration,
   ScrollView,
-  Dimensions,
+  useWindowDimensions,
   Animated,
   Platform,
 } from 'react-native';
@@ -72,8 +72,9 @@ export default function ActiveWorkoutScreen() {
   const [, setActiveMetricPage] = useState<number>(0);
   const metricScrollRef = useRef<ScrollView>(null);
   const [scrollX] = useState(() => new Animated.Value(0));
+  const { width: windowWidth } = useWindowDimensions();
   const [metricContainerWidth, setMetricContainerWidth] = useState<number>(
-    () => Dimensions.get('window').width - 32
+    () => windowWidth - 32
   );
 
   const isGpsSport = exercise?.trackingType === 'DISTANCE_GPS';

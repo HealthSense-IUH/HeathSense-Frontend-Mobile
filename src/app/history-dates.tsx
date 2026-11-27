@@ -183,7 +183,7 @@ export default function HistoryScreen() {
                                       params: { date: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` }
                                     } as any);
                                   }}
-                                  className="w-full p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex-row items-center justify-between transition-all active:opacity-80 mb-2"
+                                  className="w-full p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex-row items-center justify-between active:opacity-80 mb-2"
                                 >
                                   <View className="flex-row items-center gap-3">
                                     <View className="w-8 h-8 rounded-xl bg-white border border-slate-200/80 items-center justify-center shrink-0">
