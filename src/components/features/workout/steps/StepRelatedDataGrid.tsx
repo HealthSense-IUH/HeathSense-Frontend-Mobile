@@ -37,7 +37,7 @@ export const StepRelatedDataGrid: React.FC<StepRelatedDataGridProps> = ({
 
         {/* Card 2: Chỉ số thể lực */}
         <Pressable
-          onPress={() => {}}
+          onPress={() => safeRouter.navigate('/workout/catalog')}
           className="w-[48%] bg-white border border-slate-100 p-4 rounded-3xl items-center justify-center active:opacity-85 shadow-xs"
         >
           <View className="w-12 h-12 rounded-2xl bg-slate-100 items-center justify-center mb-2.5">
@@ -61,7 +61,7 @@ export const StepRelatedDataGrid: React.FC<StepRelatedDataGridProps> = ({
 
         {/* Card 4: Mức tiêu hao năng lượng */}
         <Pressable
-          onPress={() => {}}
+          onPress={() => safeRouter.navigate('/nutrition' as any)}
           className="w-[48%] bg-white border border-slate-100 p-4 rounded-3xl items-center justify-center active:opacity-85 shadow-xs"
         >
           <View className="w-12 h-12 rounded-2xl bg-slate-100 items-center justify-center mb-2.5">

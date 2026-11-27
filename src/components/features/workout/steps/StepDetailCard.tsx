@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
-import { ChevronRight, Search } from 'lucide-react-native';
+import { View, Text } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { RunningShoeIllustration } from './RunningShoeIllustration';
 import { DayStepItem } from './Step7DaysCard';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +32,16 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
       : activeTab === 'WEEKS'
       ? t('steps.detail.range.weeks')
       : t('steps.detail.range.months');
+
+  // Tính thang trục Y động theo dữ liệu thực tế (chia hết cho 3 mốc đẹp)
+  const rawMax =
+    activeTab === 'HOURS'
+      ? Math.max(0, ...hourlyData.map((item) => item.steps))
+      : Math.max(0, ...past7DaysData.items.map((item) => item.steps));
+  const stepUnit = activeTab === 'HOURS' ? 300 : 1500;
+  const maxY = Math.max(stepUnit * 2, Math.ceil(rawMax / stepUnit) * stepUnit);
+  const midHighY = Math.round((maxY * 2) / 3);
+  const midLowY = Math.round(maxY / 3);
 
   return (
     <View
@@ -77,39 +87,39 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
         </View>
       </View>
 
-      {/* DETAILED BAR CHART (Image 3: Y-axis 600, 400, 200, 0 + Zoom Icon) */}
+      {/* DETAILED BAR CHART (Dynamic Y-axis scale) */}
       <View className="pt-4 pb-2 relative">
         {/* Horizontal Gridlines & Y-axis labels on Right */}
         <View className="relative h-44 w-full">
-          {/* 600 line */}
-          <View className="absolute left-0 right-10 top-0 border-b border-slate-100" />
+          {/* Top line */}
+          <View className="absolute left-0 right-12 top-0 border-b border-slate-100" />
           <Text className="absolute right-0 top-[-6px] text-xs font-medium text-slate-400">
-            600
+            {maxY.toLocaleString(currentIntlLocale())}
           </Text>
 
-          {/* 400 line */}
-          <View className="absolute left-0 right-10 top-14 border-b border-slate-100" />
+          {/* 2/3 line */}
+          <View className="absolute left-0 right-12 top-14 border-b border-slate-100" />
           <Text className="absolute right-0 top-[48px] text-xs font-medium text-slate-400">
-            400
+            {midHighY.toLocaleString(currentIntlLocale())}
           </Text>
 
-          {/* 200 line */}
-          <View className="absolute left-0 right-10 top-28 border-b border-slate-100" />
+          {/* 1/3 line */}
+          <View className="absolute left-0 right-12 top-28 border-b border-slate-100" />
           <Text className="absolute right-0 top-[104px] text-xs font-medium text-slate-400">
-            200
+            {midLowY.toLocaleString(currentIntlLocale())}
           </Text>
 
           {/* Baseline 0 */}
-          <View className="absolute left-0 right-10 bottom-4 border-b border-slate-200" />
+          <View className="absolute left-0 right-12 bottom-4 border-b border-slate-200" />
+          <Text className="absolute right-0 bottom-2 text-xs font-medium text-slate-400">0</Text>
 
           {/* Chart Bars according to active tab */}
           {activeTab === 'HOURS' ? (
-            /* 24-Hours Bars with green spikes at 16h, 17h, 18h */
-            <View className="absolute left-2 right-12 bottom-4 h-36 flex-row items-end justify-between">
+            <View className="absolute left-2 right-14 bottom-4 h-36 flex-row items-end justify-between">
               {hourlyData.map((item) => {
                 const barHeight =
                   item.steps > 0
-                    ? Math.min(130, Math.max(16, (item.steps / 250) * 110))
+                    ? Math.min(136, Math.max(8, (item.steps / maxY) * 136))
                     : 0;
 
                 return (
@@ -125,32 +135,25 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
               })}
             </View>
           ) : (
-            /* Days / Weeks / Months Bars */
             <View className="absolute left-4 right-14 bottom-4 h-36 flex-row items-end justify-between">
               {past7DaysData.items.map((item) => {
-                const barH = Math.min(
-                  130,
-                  Math.max(20, (item.steps / 3600) * 120)
-                );
+                const barH =
+                  item.steps > 0
+                    ? Math.min(136, Math.max(8, (item.steps / maxY) * 136))
+                    : 0;
                 return (
                   <View key={`bar-${item.date.toISOString()}`} className="items-center flex-1">
-                    <View
-                      className="w-3 rounded-full bg-[#22C55E]"
-                      style={{ height: barH }}
-                    />
+                    {barH > 0 ? (
+                      <View
+                        className="w-3 rounded-full bg-[#22C55E]"
+                        style={{ height: barH }}
+                      />
+                    ) : null}
                   </View>
                 );
               })}
             </View>
           )}
-
-          {/* Zoom / Search Icon button (Image 3 bottom right) */}
-          <Pressable
-            onPress={() => {}}
-            className="absolute right-0 bottom-0 w-8 h-8 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center shadow-xs active:opacity-75"
-          >
-            <Search color="#64748B" size={14} />
-          </Pressable>
         </View>
 
         {/* X-axis labels (0, 6, 12, 18 for HOURS; dates for DAYS) */}
