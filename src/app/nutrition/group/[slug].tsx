@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, HeartPulse, Search } 
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
 import { GUIDANCE_STYLE, REFERENCE_SOURCES, formatNutrientAmount, getGroupIcon } from '@/constants/nutrition';
-import { DietAdviceBadge, FoodCard } from '@/components/features/nutrition/NutritionBadges';
+import { DietAdviceBadge, FoodCard, FoodPhoto } from '@/components/features/nutrition/NutritionBadges';
 import { currentIntlLocale } from '@/i18n';
 import type { GuidanceType, ReferenceFoodSource } from '@/types/nutrition';
 
@@ -112,8 +112,9 @@ function ReferenceFoodBrowser({ groupId }: { groupId: string }) {
       ) : (
         <View style={{ gap: 8 }}>
           {items.map((item) => (
-            <Pressable key={item.id} onPress={() => router.push(`/nutrition/reference/${item.id}` as any)} className="rounded-2xl border border-slate-200/80 bg-white p-3.5 active:opacity-80" style={{ gap: 6 }}>
-              <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
+            <Pressable key={item.id} onPress={() => router.push(`/nutrition/reference/${item.id}` as any)} className="rounded-2xl border border-slate-200/80 bg-white p-3.5 active:opacity-80" style={{ gap: 8 }}>
+              <View className="flex-row items-start justify-between" style={{ gap: 10 }}>
+                <FoodPhoto uri={item.imageUrl} className="rounded-xl" style={{ width: 46, height: 46 }} />
                 <View className="flex-1">
                   <Text className="text-sm font-semibold text-slate-900" numberOfLines={2}>{item.displayName}</Text>
                   {item.localName && item.localName !== item.displayName ? <Text className="text-[11px] text-slate-500" numberOfLines={1}>{item.localName}</Text> : null}

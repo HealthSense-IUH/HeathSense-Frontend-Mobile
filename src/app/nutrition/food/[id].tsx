@@ -7,7 +7,7 @@ import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, FileText, Heart, Pil
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
 import { EVIDENCE_TYPE_LABEL, KEY_NUTRIENT_CODES, formatNutrientAmount } from '@/constants/nutrition';
-import { GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
+import { FoodPhoto, GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
 
 function ContextCard({ Icon, color, title, text }: { Icon: typeof Heart; color: string; title: string; text: string }) {
   return (
@@ -52,6 +52,8 @@ export default function GuidanceFoodScreen() {
           </View>
         ) : (
           <>
+            <FoodPhoto uri={food.imageUrl} className="rounded-2xl border border-slate-200/80" style={{ width: '100%', height: 185 }} />
+
             <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
               <Pressable onPress={() => router.push(`/nutrition/group/${food.group}` as any)} className="px-2.5 py-0.5 rounded-md bg-primary/10">
                 <Text className="text-xs font-semibold text-primary">{food.groupName}</Text>

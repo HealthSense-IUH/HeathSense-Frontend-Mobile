@@ -7,7 +7,7 @@ import { Camera, ChevronLeft, ChevronRight, ClipboardList, Search, UtensilsCross
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
 import { DIET_ADVICE_STYLE, DIET_RULE_META, describeRuleThresholds, getGroupIcon } from '@/constants/nutrition';
-import { DietAdviceBadge, GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
+import { DietAdviceBadge, FoodPhoto, GuidanceBadge } from '@/components/features/nutrition/NutritionBadges';
 import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { formatShortDate } from '@/utils/formatters';
 import { currentIntlLocale } from '@/i18n';
@@ -69,15 +69,18 @@ function FoodsTab() {
                 <Pressable
                   key={food.id}
                   onPress={() => router.push(`/nutrition/food/${food.id}` as any)}
-                  className={`px-4 py-3 active:bg-slate-50 ${idx < search.data!.length - 1 ? 'border-b border-slate-100' : ''}`}
-                  style={{ gap: 4 }}
+                  className={`px-4 py-3 flex-row items-center active:bg-slate-50 ${idx < search.data!.length - 1 ? 'border-b border-slate-100' : ''}`}
+                  style={{ gap: 10 }}
                 >
-                  <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-                    <Text className="text-sm font-semibold text-slate-900 flex-1" numberOfLines={1}>{food.foodNameSpecific}</Text>
-                    <GuidanceBadge type={food.guidance} />
+                  <FoodPhoto uri={food.imageUrl} className="rounded-xl" style={{ width: 42, height: 42 }} />
+                  <View className="flex-1" style={{ gap: 3 }}>
+                    <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+                      <Text className="text-sm font-semibold text-slate-900 flex-1" numberOfLines={1}>{food.foodNameSpecific}</Text>
+                      <GuidanceBadge type={food.guidance} />
+                    </View>
+                    <Text className="text-[11px] text-primary">{food.foodName} • {food.groupName}</Text>
+                    {food.description ? <Text className="text-xs text-slate-500" numberOfLines={2}>{food.description}</Text> : null}
                   </View>
-                  <Text className="text-[11px] text-primary">{food.foodName} • {food.groupName}</Text>
-                  {food.description ? <Text className="text-xs text-slate-500" numberOfLines={2}>{food.description}</Text> : null}
                 </Pressable>
               ))
             )}
@@ -106,24 +109,39 @@ function FoodsTab() {
               <Pressable
                 key={g.id}
                 onPress={() => router.push(`/nutrition/group/${g.slug || g.id}` as any)}
-                className="rounded-2xl border border-slate-200/80 bg-white p-4 active:opacity-80"
-                style={{ width: '48%', flexGrow: 1, gap: 8 }}
+                className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden active:opacity-80"
+                style={{ width: '48%', flexGrow: 1 }}
               >
-                <View className="flex-row items-center justify-between">
-                  <View className="h-10 w-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${color}1A` }}>
-                    <Icon size={20} color={color} />
+                <FoodPhoto
+                  uri={g.imageUrl}
+                  style={{ width: '100%', height: 92 }}
+                  fallback={
+                    <View className="flex-row items-center justify-between px-3.5 pt-3.5">
+                      <View className="h-10 w-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${color}1A` }}>
+                        <Icon size={20} color={color} />
+                      </View>
+                      <Text className="text-[10px] text-slate-500">{t('foods.groupFoodCount', { value: g.foodCount.toLocaleString(currentIntlLocale()), count: g.foodCount })}</Text>
+                    </View>
+                  }
+                >
+                  <View className="absolute left-2.5 top-2.5 h-8 w-8 rounded-lg bg-white/90 items-center justify-center">
+                    <Icon size={16} color={color} />
                   </View>
-                  <Text className="text-[10px] text-slate-500">{t('foods.groupFoodCount', { value: g.foodCount.toLocaleString(currentIntlLocale()), count: g.foodCount })}</Text>
-                </View>
-                <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>{g.name}</Text>
-                <Text className="text-[11px] text-slate-500 leading-4" numberOfLines={2}>
-                  {g.description || (g.guidanceFoodCount > 0 ? t('foods.groupGuidanceDescription', { count: g.guidanceFoodCount }) : t('foods.groupDefaultDescription'))}
-                </Text>
-                <View className="flex-row items-center pt-1" style={{ gap: 2 }}>
-                  <Text className="text-[11px] font-semibold text-primary">
-                    {g.guidanceFoodCount > 0 ? t('foods.exploreWithGuidance', { count: g.guidanceFoodCount }) : t('foods.explore')}
+                  <View className="absolute right-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5">
+                    <Text className="text-[10px] font-semibold text-slate-800">{t('foods.groupFoodCount', { value: g.foodCount.toLocaleString(currentIntlLocale()), count: g.foodCount })}</Text>
+                  </View>
+                </FoodPhoto>
+                <View className="p-3.5" style={{ gap: 6 }}>
+                  <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>{g.name}</Text>
+                  <Text className="text-[11px] text-slate-500 leading-4" numberOfLines={2}>
+                    {g.description || (g.guidanceFoodCount > 0 ? t('foods.groupGuidanceDescription', { count: g.guidanceFoodCount }) : t('foods.groupDefaultDescription'))}
                   </Text>
-                  <ChevronRight size={12} color="#0D6EFD" />
+                  <View className="flex-row items-center pt-1" style={{ gap: 2 }}>
+                    <Text className="text-[11px] font-semibold text-primary">
+                      {g.guidanceFoodCount > 0 ? t('foods.exploreWithGuidance', { count: g.guidanceFoodCount }) : t('foods.explore')}
+                    </Text>
+                    <ChevronRight size={12} color="#0D6EFD" />
+                  </View>
                 </View>
               </Pressable>
             );

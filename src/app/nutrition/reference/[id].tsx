@@ -7,7 +7,7 @@ import { ChevronLeft, Database, Scale } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { nutritionApi } from '@/services/nutrition.service';
 import { REFERENCE_SOURCES, formatNutrientAmount } from '@/constants/nutrition';
-import { DietAdviceNote } from '@/components/features/nutrition/NutritionBadges';
+import { DietAdviceNote, FoodPhoto } from '@/components/features/nutrition/NutritionBadges';
 import type { ReferenceFoodPortion } from '@/types/nutrition';
 
 const PER_100 = -1;
@@ -48,6 +48,8 @@ export default function ReferenceFoodScreen() {
           </View>
         ) : (
           <>
+            <FoodPhoto uri={food.imageUrl} className="rounded-2xl border border-slate-200/80" style={{ width: '100%', height: 175 }} />
+
             <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
               <Pressable onPress={() => router.push(`/nutrition/group/${food.group}` as any)} className="px-2.5 py-0.5 rounded-md bg-primary/10">
                 <Text className="text-xs font-semibold text-primary">{food.groupName}</Text>

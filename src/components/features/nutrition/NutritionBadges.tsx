@@ -1,9 +1,41 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Sparkles } from 'lucide-react-native';
 import { DIET_ADVICE_STYLE, GUIDANCE_FALLBACK, GUIDANCE_STYLE, NUTRIENT_SHORT_LABEL, formatNutrientAmount } from '@/constants/nutrition';
 import type { DietAdvice, Food, GuidanceType, NutrientCode, NutrientValue } from '@/types/nutrition';
+
+/** Ảnh thực phẩm tối ưu cache bằng expo-image, tự ẩn/fallback nếu lỗi mạng. */
+export function FoodPhoto({
+  uri,
+  className,
+  style,
+  fallback = null,
+  children,
+}: {
+  uri?: string | null;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+  fallback?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  if (!uri || failedUri === uri) return <>{fallback}</>;
+  return (
+    <View className={`overflow-hidden bg-slate-100 ${className ?? ''}`} style={style}>
+      <Image
+        source={{ uri }}
+        contentFit="cover"
+        transition={180}
+        cachePolicy="memory-disk"
+        onError={() => setFailedUri(uri)}
+        style={{ width: '100%', height: '100%' }}
+      />
+      {children}
+    </View>
+  );
+}
 
 /** Huy hiệu khuyến nghị tim mạch của một món (Nên ưu tiên / Cần lưu ý / Nên hạn chế). */
 export function GuidanceBadge({ type, size = 'sm' }: { type?: GuidanceType | null; size?: 'sm' | 'md' }) {
@@ -82,31 +114,34 @@ export function FoodCard({ food, onPress }: { food: Food; onPress: () => void })
   const { t } = useTranslation('nutrition');
   const subtitle = food.foodName !== food.foodNameSpecific ? food.foodName : null;
   return (
-    <Pressable onPress={onPress} className="rounded-2xl border border-slate-200/80 bg-white p-4 active:opacity-80" style={{ gap: 8 }}>
-      <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
-        <Text className="font-semibold text-slate-900 text-sm flex-1 leading-5" numberOfLines={2}>{food.foodNameSpecific}</Text>
-        <GuidanceBadge type={food.guidance} />
-      </View>
-      {subtitle ? (
-        <View className="self-start bg-primary/5 px-2 py-0.5 rounded-md">
-          <Text className="text-[11px] font-medium text-primary">{subtitle}</Text>
+    <Pressable onPress={onPress} className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden active:opacity-80">
+      <FoodPhoto uri={food.imageUrl} style={{ width: '100%', height: 140 }} />
+      <View className="p-4" style={{ gap: 8 }}>
+        <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
+          <Text className="font-semibold text-slate-900 text-sm flex-1 leading-5" numberOfLines={2}>{food.foodNameSpecific}</Text>
+          <GuidanceBadge type={food.guidance} />
         </View>
-      ) : null}
-      {food.description ? (
-        <Text className="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 leading-4" numberOfLines={2}>{food.description}</Text>
-      ) : null}
-      <View>
-        <View className="flex-row items-center mb-1.5" style={{ gap: 4 }}>
-          <Sparkles size={11} color="#0D6EFD" />
-          <Text className="text-[11px] text-slate-500 font-medium">{t('foodCard.highlights')}</Text>
+        {subtitle ? (
+          <View className="self-start bg-primary/5 px-2 py-0.5 rounded-md">
+            <Text className="text-[11px] font-medium text-primary">{subtitle}</Text>
+          </View>
+        ) : null}
+        {food.description ? (
+          <Text className="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 leading-4" numberOfLines={2}>{food.description}</Text>
+        ) : null}
+        <View>
+          <View className="flex-row items-center mb-1.5" style={{ gap: 4 }}>
+            <Sparkles size={11} color="#0D6EFD" />
+            <Text className="text-[11px] text-slate-500 font-medium">{t('foodCard.highlights')}</Text>
+          </View>
+          <NutrientHighlights nutrients={food.nutrients} highlightCodes={food.highlightNutrientCodes} />
         </View>
-        <NutrientHighlights nutrients={food.nutrients} highlightCodes={food.highlightNutrientCodes} />
-      </View>
-      <View className="pt-2 border-t border-slate-100 flex-row items-center justify-between">
-        <Text className="text-[11px] text-slate-500">{t('foodCard.per100g')}</Text>
-        <View className="flex-row items-center" style={{ gap: 4 }}>
-          <Text className="text-xs font-medium text-primary">{t('foodCard.viewDetail')}</Text>
-          <ArrowRight size={13} color="#0D6EFD" />
+        <View className="pt-2 border-t border-slate-100 flex-row items-center justify-between">
+          <Text className="text-[11px] text-slate-500">{t('foodCard.per100g')}</Text>
+          <View className="flex-row items-center" style={{ gap: 4 }}>
+            <Text className="text-xs font-medium text-primary">{t('foodCard.viewDetail')}</Text>
+            <ArrowRight size={13} color="#0D6EFD" />
+          </View>
         </View>
       </View>
     </Pressable>

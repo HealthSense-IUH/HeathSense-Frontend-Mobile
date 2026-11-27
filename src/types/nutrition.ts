@@ -112,6 +112,7 @@ export interface ReferenceFoodSummary {
   carbohydrateG?: number;
   fatTotalG?: number;
   advice?: DietAdvice;
+  imageUrl?: string;
 }
 
 export interface ReferenceFoodPortion {
@@ -134,6 +135,7 @@ export interface ReferenceFood {
   nutrients: NutrientValue[];
   portions: ReferenceFoodPortion[];
   advice?: DietAdvice;
+  imageUrl?: string;
 }
 
 export interface ReferenceFoodSearchParams {
