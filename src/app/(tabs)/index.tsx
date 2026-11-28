@@ -354,8 +354,49 @@ export default function HomeScreen() {
           />
         </View>
 
+        {/* Chăm sóc hằng ngày */}
+        <Text className="text-lg font-extrabold text-[#132A42] tracking-tight mb-3 mt-2">{t('home.dailyCare.title')}</Text>
+        <View className="flex-row flex-wrap justify-between mb-2">
+          <LifestyleNavCard
+            art="familyMeal"
+            tone="success"
+            badge={t('common:lifestyle.cards.nutrition.badge')}
+            title={t('common:lifestyle.cards.nutrition.title')}
+            description={t('common:lifestyle.cards.nutrition.description')}
+            cta={t('common:lifestyle.cards.nutrition.cta')}
+            onPress={() => router.push('/nutrition' as any)}
+          />
+          <LifestyleNavCard
+            art="friendsJogging"
+            tone="cyan"
+            badge={t('common:lifestyle.cards.workout.badge')}
+            title={t('common:lifestyle.cards.workout.title')}
+            description={t('common:lifestyle.cards.workout.description')}
+            cta={t('common:lifestyle.cards.workout.cta')}
+            onPress={() => router.push('/workout' as any)}
+          />
+          <LifestyleNavCard
+            art="doctorFamilyCare"
+            tone="lavender"
+            badge={t('common:lifestyle.cards.care.badge')}
+            title={t('common:lifestyle.cards.care.title')}
+            description={t('common:lifestyle.cards.care.description')}
+            cta={t('common:lifestyle.cards.care.cta')}
+            onPress={() => router.push('/(tabs)/consultation' as any)}
+          />
+          <LifestyleNavCard
+            art="seniorsMorning"
+            tone="warning"
+            badge={t('common:lifestyle.cards.reports.badge')}
+            title={t('common:lifestyle.cards.reports.title')}
+            description={t('common:lifestyle.cards.reports.description')}
+            cta={t('common:lifestyle.cards.reports.cta')}
+            onPress={() => router.push('/reports' as any)}
+          />
+        </View>
+
         {/* Tầm soát rung nhĩ */}
-        <Text className="text-lg font-extrabold text-[#132A42] tracking-tight mb-3 mt-1">{t('home.afibSection')}</Text>
+        <Text className="text-lg font-extrabold text-[#132A42] tracking-tight mb-3 mt-3">{t('home.afibSection')}</Text>
         <AFibScreeningCard />
 
         {/* Lịch sử đo gần đây (gọn 3 lần mới nhất để tránh lặp với tab Lịch sử) */}
@@ -411,48 +452,7 @@ export default function HomeScreen() {
             })}
           </View>
         )}
-
-        {/* Nhịp sống khỏe & Chăm sóc hằng ngày */}
-        <Text className="text-lg font-extrabold text-[#132A42] tracking-tight mb-3 mt-6">{t('home.dailyCare.title')}</Text>
-        <View className="flex-row flex-wrap justify-between mb-3">
-          <LifestyleNavCard
-            art="familyMeal"
-            tone="success"
-            badge={t('common:lifestyle.cards.nutrition.badge')}
-            title={t('common:lifestyle.cards.nutrition.title')}
-            description={t('common:lifestyle.cards.nutrition.description')}
-            cta={t('common:lifestyle.cards.nutrition.cta')}
-            onPress={() => router.push('/nutrition' as any)}
-          />
-          <LifestyleNavCard
-            art="friendsJogging"
-            tone="cyan"
-            badge={t('common:lifestyle.cards.workout.badge')}
-            title={t('common:lifestyle.cards.workout.title')}
-            description={t('common:lifestyle.cards.workout.description')}
-            cta={t('common:lifestyle.cards.workout.cta')}
-            onPress={() => router.push('/workout' as any)}
-          />
-          <LifestyleNavCard
-            art="doctorFamilyCare"
-            tone="lavender"
-            badge={t('common:lifestyle.cards.care.badge')}
-            title={t('common:lifestyle.cards.care.title')}
-            description={t('common:lifestyle.cards.care.description')}
-            cta={t('common:lifestyle.cards.care.cta')}
-            onPress={() => router.push('/(tabs)/consultation' as any)}
-          />
-          <LifestyleNavCard
-            art="seniorsMorning"
-            tone="warning"
-            badge={t('common:lifestyle.cards.reports.badge')}
-            title={t('common:lifestyle.cards.reports.title')}
-            description={t('common:lifestyle.cards.reports.description')}
-            cta={t('common:lifestyle.cards.reports.cta')}
-            onPress={() => router.push('/reports' as any)}
-          />
-        </View>
-        <View className="h-4" />
+        <View className="h-6" />
       </View>
     </ScreenWrapper>
   );
