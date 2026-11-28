@@ -10,8 +10,9 @@ import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowca
 import { getMyRecordsApi } from '@/services/health-records';
 import { useHealthStatistics } from '@/hooks/useHealthStatistics';
 import { QUERY_KEYS } from '@/constants/queryKeys';
+import { queryClient } from '@/utils/queryClient';
 import { formatHrvNumber } from '@/utils/formatters';
-import type { HealthRecordResponse } from '@/types/health-records';
+import type { HealthRecordPageResponse, HealthRecordResponse } from '@/types/health-records';
 
 const shadow = { boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)' };
 
@@ -99,6 +100,9 @@ export default function ReportsScreen() {
   const { data: page, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: [QUERY_KEYS.HEALTH_RECORDS, 'reports', 100],
     queryFn: () => getMyRecordsApi(1, 100),
+    staleTime: 5 * 60 * 1000,
+    placeholderData: (prev) =>
+      prev ?? queryClient.getQueryData<HealthRecordPageResponse>([QUERY_KEYS.HEALTH_RECORDS, 1, 5]),
   });
   const { data: stats } = useHealthStatistics('MONTH', statsDate);
 
@@ -154,7 +158,7 @@ export default function ReportsScreen() {
           </View>
         ) : null}
 
-        {isLoading ? (
+        {isLoading && !page ? (
           <View className="py-16 items-center">
             <ActivityIndicator size="large" color="#0D6EFD" />
           </View>

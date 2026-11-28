@@ -30,7 +30,12 @@ function FoodsTab() {
     return () => clearTimeout(timer);
   }, [keyword]);
 
-  const groups = useQuery({ queryKey: ['nutrition', 'groups'], queryFn: nutritionApi.getGroups });
+  const groups = useQuery({
+    queryKey: ['nutrition', 'groups'],
+    queryFn: nutritionApi.getGroups,
+    staleTime: 10 * 60 * 1000,
+    placeholderData: (prev) => prev,
+  });
   const search = useQuery({
     queryKey: ['nutrition', 'search', debounced],
     queryFn: () => nutritionApi.searchFoods(debounced),
@@ -158,7 +163,12 @@ function FoodsTab() {
 /** Tab Đơn ăn uống: quy tắc bác sĩ kê, lời dặn thêm, cách đọc màu (giống web DietPrescriptionTab). */
 function DietTab({ onSearchFoods }: { onSearchFoods: () => void }) {
   const { t } = useTranslation('nutrition');
-  const { data: prescription, isLoading, error, refetch } = useQuery({ queryKey: ['nutrition', 'diet-prescription'], queryFn: nutritionApi.getMyDietPrescription });
+  const { data: prescription, isLoading, error, refetch } = useQuery({
+    queryKey: ['nutrition', 'diet-prescription'],
+    queryFn: nutritionApi.getMyDietPrescription,
+    staleTime: 10 * 60 * 1000,
+    placeholderData: (prev) => prev,
+  });
 
   /** Câu ngưỡng của một quy tắc + ghi chú nếu bác sĩ đặt ngưỡng riêng (giống web). */
   const describeRule = (rule: DietPrescriptionRule, sodium?: DietPrescriptionRule) => {

@@ -165,7 +165,8 @@ export function LifestyleStripBanner({
             source={LIFESTYLE_ART[art]}
             style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }}
             contentFit="cover"
-            transition={200}
+            cachePolicy="memory-disk"
+            transition={0}
           />
         </View>
       </LinearGradient>
@@ -206,7 +207,8 @@ export function IllustratedMiniBanner({
           source={LIFESTYLE_ART[art]}
           style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }}
           contentFit="cover"
-          transition={200}
+          cachePolicy="memory-disk"
+          transition={0}
         />
       </View>
       <View className="flex-1 min-w-0" style={{ gap: 2 }}>
@@ -291,7 +293,8 @@ export function IllustratedEmptyState({
             source={LIFESTYLE_ART[art]}
             style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12 }}
             contentFit="cover"
-            transition={200}
+            cachePolicy="memory-disk"
+            transition={0}
           />
         </View>
         <Text className="text-sm font-extrabold text-[#132A42] text-center mt-1">
@@ -353,7 +356,8 @@ export function LifestyleNavCard({
             source={LIFESTYLE_ART[art]}
             style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12 }}
             contentFit="cover"
-            transition={200}
+            cachePolicy="memory-disk"
+            transition={0}
           />
         </View>
       </View>
@@ -479,7 +483,8 @@ export function MemberGreetingHero({
               source={LIFESTYLE_ART[artKey]}
               style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 11 }}
               contentFit="cover"
-              transition={200}
+              cachePolicy="memory-disk"
+              transition={0}
             />
           </View>
         </View>
@@ -555,7 +560,8 @@ export function AuthWelcomeBanner({
             source={LIFESTYLE_ART[art]}
             style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }}
             contentFit="cover"
-            transition={200}
+            cachePolicy="memory-disk"
+            transition={0}
           />
         </View>
       </LinearGradient>
@@ -654,7 +660,8 @@ export function AuthIllustrationCarousel({
                         source={LIFESTYLE_ART[slide.art]}
                         style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16 }}
                         contentFit="cover"
-                        transition={200}
+                        cachePolicy="memory-disk"
+                        transition={0}
                       />
                     </View>
                   </View>

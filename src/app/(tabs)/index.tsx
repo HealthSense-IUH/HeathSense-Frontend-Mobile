@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ActivityIndicator, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, InteractionManager, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -33,6 +33,11 @@ import { getLocalDateStr, useWorkoutCatalogStore } from '@/services/workout/work
 import { stepTrackingService } from '@/services/workout/stepTrackingService';
 import { useMyRecords } from '@/hooks/useHealthHistory';
 import { useHealthStatistics } from '@/hooks/useHealthStatistics';
+import { prefetchConsultationData } from '@/hooks/useConsultationsLogic';
+import { getHealthStatisticsApi, getMyRecordsApi } from '@/services/health-records';
+import { nutritionApi } from '@/services/nutrition.service';
+import { QUERY_KEYS } from '@/constants/queryKeys';
+import { queryClient } from '@/utils/queryClient';
 import { getPredictionMeta } from '@/constants/healthRecords';
 import { formatHrvNumber, formatRecordDate } from '@/utils/formatters';
 import { currentIntlLocale } from '@/i18n';
@@ -151,6 +156,47 @@ export default function HomeScreen() {
   // Tổng quan như web: 5 lần đo gần nhất + thống kê tầm soát cả năm
   const { data: recentPage, isLoading: loadingRecent } = useMyRecords(1, 5);
   const [statsDate] = useState(() => new Date());
+
+  // Tải sẵn dữ liệu ngầm cho 4 mục Chăm sóc hằng ngày sau khi Home dựng xong để bấm vào là hiện liền
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => {
+      const y = statsDate.getFullYear();
+      const m = String(statsDate.getMonth() + 1).padStart(2, '0');
+      const d = String(statsDate.getDate()).padStart(2, '0');
+      const dateKey = `${y}-${m}-${d}`;
+      let timezone = 'UTC';
+      try {
+        timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      } catch {
+        // giữ UTC mặc định
+      }
+
+      void queryClient.prefetchQuery({
+        queryKey: ['nutrition', 'groups'],
+        queryFn: nutritionApi.getGroups,
+        staleTime: 10 * 60 * 1000,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: ['nutrition', 'diet-prescription'],
+        queryFn: nutritionApi.getMyDietPrescription,
+        staleTime: 10 * 60 * 1000,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: [QUERY_KEYS.HEALTH_RECORDS, 'reports', 100],
+        queryFn: () => getMyRecordsApi(1, 100),
+        staleTime: 5 * 60 * 1000,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: [QUERY_KEYS.HEALTH_STATS, 'MONTH', dateKey, timezone],
+        queryFn: () => getHealthStatisticsApi('MONTH', dateKey, timezone),
+        staleTime: 5 * 60 * 1000,
+      });
+      void prefetchConsultationData();
+      void stepTrackingService.getPast7DaysSteps(0).catch(() => {});
+      void useWorkoutCatalogStore.getState().syncSessionsWithBackend().catch(() => {});
+    });
+    return () => task.cancel();
+  }, [statsDate]);
   const todayKey = getLocalDateStr(statsDate);
   const todaySessionCount = sessions.filter((s) => getLocalDateStr(s.startedAt) === todayKey).length;
   const { data: stats } = useHealthStatistics('YEAR', statsDate);

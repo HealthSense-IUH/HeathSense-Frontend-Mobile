@@ -63,7 +63,7 @@ export default function RootLayout() {
                     screenOptions={{
                       headerShown: false,
                       contentStyle: { backgroundColor: THEME.colors.canvas },
-                      animation: 'slide_from_bottom' // Native smooth slide transition
+                      animation: 'slide_from_right',
                     }}
                   >
                     <Stack.Screen name="(tabs)" />
@@ -72,6 +72,8 @@ export default function RootLayout() {
                     <Stack.Screen name="history-records" dangerouslySingular={true} />
                     <Stack.Screen name="afib-analysis-details" dangerouslySingular={true} />
                     <Stack.Screen name="afib-measure" dangerouslySingular={true} />
+                    <Stack.Screen name="nutrition/index" dangerouslySingular={true} />
+                    <Stack.Screen name="reports" dangerouslySingular={true} />
                     <Stack.Screen name="consultation/create-request" dangerouslySingular={true} />
                     <Stack.Screen name="consultation/chat/[sessionId]" dangerouslySingular={true} />
                     <Stack.Screen name="workout/index" dangerouslySingular={true} />

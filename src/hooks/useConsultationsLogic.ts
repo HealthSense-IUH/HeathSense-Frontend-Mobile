@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createMMKV } from 'react-native-mmkv';
 import { consultationApi } from '@/services/consultation.service';
 import { creditsApi } from '@/services/credits.service';
+import { useAuthStore } from '@/services/authentication/authStore';
 import { CONSULTATION_CONFIRM_ERROR_MESSAGES } from '@/constants/credits';
 import i18n from '@/i18n';
 import type {
@@ -11,6 +13,52 @@ import type {
   HealthRecordItem,
 } from '@/types/consultation';
 import type { CreditWallet } from '@/types/credits';
+
+interface ConsultationSnapshot {
+  healthRecords: HealthRecordItem[];
+  wallet: CreditWallet | null;
+  requests: ConsultationRequestItem[];
+  sessions: ConsultationSessionItem[];
+  currentQueueState: CurrentQueueStateResponse | null;
+  queueStatistics: ConsultationQueueStatisticsResponse | null;
+  updatedAt: number;
+}
+
+const consultationStorage = createMMKV({ id: 'healthsense-consultation-cache' });
+const memorySnapshotByUser = new Map<string, ConsultationSnapshot>();
+let inflightPrefetch: Promise<ConsultationSnapshot | null> | null = null;
+
+function getCacheUserKey(): string {
+  return useAuthStore.getState().user?.email?.toLowerCase() || 'guest';
+}
+
+function readConsultationSnapshot(): ConsultationSnapshot | null {
+  const key = getCacheUserKey();
+  const inMem = memorySnapshotByUser.get(key);
+  if (inMem) return inMem;
+  const raw = consultationStorage.getString(`snapshot_${key}`);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as ConsultationSnapshot;
+    if (parsed && Array.isArray(parsed.sessions) && Array.isArray(parsed.requests)) {
+      memorySnapshotByUser.set(key, parsed);
+      return parsed;
+    }
+  } catch {
+    // bỏ qua cache lỗi định dạng
+  }
+  return null;
+}
+
+function writeConsultationSnapshot(snapshot: ConsultationSnapshot): void {
+  const key = getCacheUserKey();
+  memorySnapshotByUser.set(key, snapshot);
+  try {
+    consultationStorage.set(`snapshot_${key}`, JSON.stringify(snapshot));
+  } catch {
+    // bỏ qua lỗi lưu MMKV tạm thời
+  }
+}
 
 export type AlertState = {
   type: 'success' | 'error';
@@ -72,21 +120,124 @@ export function hasActiveQueue(state: CurrentQueueStateResponse | null): boolean
   );
 }
 
+/** Tải trọn bộ 6 API tư vấn song song và lưu snapshot vào bộ nhớ + MMKV để mở tab tức thì 0ms. */
+async function fetchAllConsultationSnapshot(): Promise<{
+  snapshot: ConsultationSnapshot;
+  bothPrimaryFailed: boolean;
+  primaryError: unknown;
+}> {
+  const prev = readConsultationSnapshot();
+  const [reqRes, sessRes, recRes, queueRes, statsRes, walletRes] = await Promise.allSettled([
+    consultationApi.listMyRequests({ page: 1, size: 10 }),
+    consultationApi.listMySessions({ page: 1, size: 50 }),
+    consultationApi.listMyHealthRecords({ page: 1, size: 10 }),
+    consultationApi.getCurrentQueueState(),
+    consultationApi.getQueueStatistics(),
+    creditsApi.getWallet(),
+  ]);
+
+  const queueState =
+    queueRes.status === 'fulfilled'
+      ? unwrap<CurrentQueueStateResponse | null>(queueRes.value) ?? null
+      : prev?.currentQueueState ?? null;
+  const queueStatistics =
+    statsRes.status === 'fulfilled'
+      ? unwrap<ConsultationQueueStatisticsResponse>(statsRes.value) ?? null
+      : prev?.queueStatistics ?? null;
+  const wallet =
+    walletRes.status === 'fulfilled'
+      ? unwrap<CreditWallet>(walletRes.value) ?? null
+      : prev?.wallet ?? null;
+
+  const loadedSessions: ConsultationSessionItem[] =
+    sessRes.status === 'fulfilled'
+      ? [...(unwrap<{ content?: ConsultationSessionItem[] }>(sessRes.value)?.content ?? [])]
+      : [...(prev?.sessions ?? [])];
+  if (queueState?.sessionId && !loadedSessions.some((s) => String(s.id) === String(queueState.sessionId))) {
+    try {
+      const single = unwrap<ConsultationSessionItem>(await consultationApi.getSession(queueState.sessionId));
+      if (single?.id) loadedSessions.unshift(single);
+    } catch {
+      // lỗi tạm thời, bỏ qua
+    }
+  }
+  const sessions = sortSessions(loadedSessions);
+
+  const loadedRequests: ConsultationRequestItem[] =
+    reqRes.status === 'fulfilled'
+      ? [...(unwrap<{ content?: ConsultationRequestItem[] }>(reqRes.value)?.content ?? [])]
+      : [...(prev?.requests ?? [])];
+  loadedRequests.sort((a, b) => {
+    const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    if (timeA !== timeB) return timeB - timeA;
+    return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
+  });
+
+  const healthRecords =
+    recRes.status === 'fulfilled'
+      ? unwrap<{ content?: HealthRecordItem[] }>(recRes.value)?.content ?? []
+      : prev?.healthRecords ?? [];
+
+  const snapshot: ConsultationSnapshot = {
+    healthRecords,
+    wallet,
+    requests: loadedRequests,
+    sessions,
+    currentQueueState: queueState,
+    queueStatistics,
+    updatedAt: Date.now(),
+  };
+
+  if (reqRes.status === 'fulfilled' || sessRes.status === 'fulfilled' || queueRes.status === 'fulfilled') {
+    writeConsultationSnapshot(snapshot);
+  }
+
+  return {
+    snapshot,
+    bothPrimaryFailed: reqRes.status === 'rejected' && sessRes.status === 'rejected',
+    primaryError: reqRes.status === 'rejected' ? reqRes.reason : null,
+  };
+}
+
+/** Prefetch ngầm dữ liệu tư vấn từ màn Home (tránh gọi trùng lặp trong 60 giây). */
+export function prefetchConsultationData(): Promise<ConsultationSnapshot | null> {
+  const existing = readConsultationSnapshot();
+  if (existing && Date.now() - existing.updatedAt < 60_000) {
+    return Promise.resolve(existing);
+  }
+  if (inflightPrefetch) return inflightPrefetch;
+  inflightPrefetch = fetchAllConsultationSnapshot()
+    .then(({ snapshot }) => snapshot)
+    .catch(() => null)
+    .finally(() => {
+      inflightPrefetch = null;
+    });
+  return inflightPrefetch;
+}
+
 /**
  * Luồng tư vấn của hội viên (giống web use-consultations-logic, phần member):
  * gửi yêu cầu → hàng đợi → bác sĩ nhận → xác nhận → phiên 15 phút; trả bằng lượt tư vấn.
  */
 export function useConsultationsLogic(options?: { autoLoad?: boolean }) {
   const autoLoad = options?.autoLoad ?? true;
+  const [initialSnapshot] = useState<ConsultationSnapshot | null>(() => readConsultationSnapshot());
+  const hasCachedSnapshot = initialSnapshot !== null;
+
   const [alert, setAlert] = useState<AlertState | null>(null);
-  const [loading, setLoading] = useState(autoLoad);
+  const [loading, setLoading] = useState(autoLoad && !hasCachedSnapshot);
   const [actionLoading, setActionLoading] = useState(false);
-  const [healthRecords, setHealthRecords] = useState<HealthRecordItem[]>([]);
-  const [wallet, setWallet] = useState<CreditWallet | null>(null);
-  const [requests, setRequests] = useState<ConsultationRequestItem[]>([]);
-  const [sessions, setSessions] = useState<ConsultationSessionItem[]>([]);
-  const [currentQueueState, setCurrentQueueState] = useState<CurrentQueueStateResponse | null>(null);
-  const [queueStatistics, setQueueStatistics] = useState<ConsultationQueueStatisticsResponse | null>(null);
+  const [healthRecords, setHealthRecords] = useState<HealthRecordItem[]>(() => initialSnapshot?.healthRecords ?? []);
+  const [wallet, setWallet] = useState<CreditWallet | null>(() => initialSnapshot?.wallet ?? null);
+  const [requests, setRequests] = useState<ConsultationRequestItem[]>(() => initialSnapshot?.requests ?? []);
+  const [sessions, setSessions] = useState<ConsultationSessionItem[]>(() => initialSnapshot?.sessions ?? []);
+  const [currentQueueState, setCurrentQueueState] = useState<CurrentQueueStateResponse | null>(
+    () => initialSnapshot?.currentQueueState ?? null
+  );
+  const [queueStatistics, setQueueStatistics] = useState<ConsultationQueueStatisticsResponse | null>(
+    () => initialSnapshot?.queueStatistics ?? null
+  );
   const [insufficientCredits, setInsufficientCredits] = useState(false);
   const [requestForm, setRequestForm] = useState<RequestFormData>(EMPTY_FORM);
   const confirmLockRef = useRef(false);
@@ -151,58 +302,27 @@ export function useConsultationsLogic(options?: { autoLoad?: boolean }) {
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [reqRes, sessRes, recRes, queueRes, statsRes, walletRes] = await Promise.allSettled([
-        consultationApi.listMyRequests({ page: 1, size: 10 }),
-        consultationApi.listMySessions({ page: 1, size: 50 }),
-        consultationApi.listMyHealthRecords({ page: 1, size: 10 }),
-        consultationApi.getCurrentQueueState(),
-        consultationApi.getQueueStatistics(),
-        creditsApi.getWallet(),
-      ]);
+      const { snapshot, bothPrimaryFailed, primaryError } = await fetchAllConsultationSnapshot();
+      if (!isMountedRef.current) return;
+      setCurrentQueueState(snapshot.currentQueueState);
+      setQueueStatistics(snapshot.queueStatistics);
+      setWallet(snapshot.wallet);
+      setSessions(snapshot.sessions);
+      setRequests(snapshot.requests);
+      setHealthRecords(snapshot.healthRecords);
 
-      const queueState = queueRes.status === 'fulfilled' ? unwrap<CurrentQueueStateResponse | null>(queueRes.value) ?? null : null;
-      setCurrentQueueState(queueState);
-      if (statsRes.status === 'fulfilled') setQueueStatistics(unwrap<ConsultationQueueStatisticsResponse>(statsRes.value) ?? null);
-      if (walletRes.status === 'fulfilled') setWallet(unwrap<CreditWallet>(walletRes.value) ?? null);
-
-      const loadedSessions: ConsultationSessionItem[] =
-        sessRes.status === 'fulfilled' ? [...(unwrap<{ content?: ConsultationSessionItem[] }>(sessRes.value)?.content ?? [])] : [];
-      if (queueState?.sessionId && !loadedSessions.some((s) => String(s.id) === String(queueState.sessionId))) {
-        try {
-          const single = unwrap<ConsultationSessionItem>(await consultationApi.getSession(queueState.sessionId));
-          if (single?.id) loadedSessions.unshift(single);
-        } catch {
-          // lỗi tạm thời, bỏ qua
-        }
-      }
-      setSessions(sortSessions(loadedSessions));
-
-      const loadedRequests: ConsultationRequestItem[] =
-        reqRes.status === 'fulfilled' ? [...(unwrap<{ content?: ConsultationRequestItem[] }>(reqRes.value)?.content ?? [])] : [];
-      loadedRequests.sort((a, b) => {
-        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        if (timeA !== timeB) return timeB - timeA;
-        return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
-      });
-      setRequests(loadedRequests);
-
-      if (recRes.status === 'fulfilled') {
-        setHealthRecords(unwrap<{ content?: HealthRecordItem[] }>(recRes.value)?.content ?? []);
-      }
-
-      if (reqRes.status === 'rejected' && sessRes.status === 'rejected' && isMountedRef.current) {
-        setAlert({ type: 'error', text: readError(reqRes.reason, i18n.t('consultation:logic.alerts.loadDataFailed')) });
+      if (bothPrimaryFailed) {
+        setAlert({ type: 'error', text: readError(primaryError, i18n.t('consultation:logic.alerts.loadDataFailed')) });
       }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     if (!autoLoad) return;
-    queueMicrotask(() => void loadData());
-  }, [autoLoad, loadData]);
+    queueMicrotask(() => void loadData(hasCachedSnapshot));
+  }, [autoLoad, hasCachedSnapshot, loadData]);
 
   // Đang trong hàng đợi / chờ xác nhận thì hỏi lại server mỗi 4 giây (giống web)
   useEffect(() => {

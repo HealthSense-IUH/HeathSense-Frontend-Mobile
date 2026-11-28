@@ -29,7 +29,13 @@ export default function WorkoutHubScreen() {
     Math.max(stepTrackingService.getTodayTotalSteps(), todayStats.totalSteps)
   );
   const [targetGoal, setTargetGoal] = useState<number>(() => stepTrackingService.getStoredStepGoal());
-  const [weekSteps, setWeekSteps] = useState<{ dayNum: number; isToday: boolean; steps: number }[]>([]);
+  const [weekSteps, setWeekSteps] = useState<{ dayNum: number; isToday: boolean; steps: number }[]>(() =>
+    stepTrackingService.getCachedPast7DaysSteps(0).items.map((it) => ({
+      dayNum: it.dayNum,
+      isToday: it.isCurrent,
+      steps: it.steps,
+    }))
+  );
 
   useEffect(() => {
     let isMounted = true;

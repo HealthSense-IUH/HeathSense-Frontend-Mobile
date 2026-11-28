@@ -287,6 +287,39 @@ class StepTrackingService {
   }
 
   /**
+   * Đọc nhanh lịch sử 7 ngày gần nhất từ cache MMKV (đồng bộ 0ms để render khung biểu đồ tức thì)
+   */
+  getCachedPast7DaysSteps(dayOffset: number = 0): Past7DaysResult {
+    const today = new Date();
+    const items: DayStepData[] = [];
+    let totalSum = 0;
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(today.getDate() - i + dayOffset);
+      const dateKey = this.getDateKey(d);
+      const isTodayItem = i === 0 && dayOffset === 0;
+      const stepsCount = storage.getNumber(`daily_steps_${dateKey}`) || 0;
+      totalSum += stepsCount;
+
+      items.push({
+        date: d,
+        dayNum: d.getDate(),
+        isSunday: d.getDay() === 0,
+        steps: stepsCount,
+        isCurrent: isTodayItem,
+      });
+    }
+
+    return {
+      items,
+      avgSteps: Math.round(totalSum / items.length),
+      comparisonPercentile: 0,
+      activeWeeklyTrendPercent: 0,
+    };
+  }
+
+  /**
    * Lấy số bước của 7 ngày gần nhất
    */
   async getPast7DaysSteps(dayOffset: number = 0): Promise<Past7DaysResult> {
@@ -302,8 +335,12 @@ class StepTrackingService {
         const mappedItems: DayStepData[] = serverHistory.items.map((it: any) => {
           const isTodayItem = it.isCurrent || it.date === todayKey;
           const stepsCount = isTodayItem ? Math.max(it.steps || 0, todayLiveSteps) : (it.steps || 0);
+          const itemDate = new Date(it.date);
+          if (!Number.isNaN(itemDate.getTime())) {
+            storage.set(`daily_steps_${this.getDateKey(itemDate)}`, stepsCount);
+          }
           return {
-            date: new Date(it.date),
+            date: itemDate,
             dayNum: it.dayNum,
             isSunday: it.isSunday,
             steps: stepsCount,
@@ -326,35 +363,7 @@ class StepTrackingService {
     }
 
     // 2. Fallback: xây dựng danh sách 7 ngày từ cache MMKV
-    const items: DayStepData[] = [];
-    let totalSum = 0;
-
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(today.getDate() - i + dayOffset);
-      const dateKey = this.getDateKey(d);
-      const isTodayItem = i === 0 && dayOffset === 0;
-
-      const stepsCount = storage.getNumber(`daily_steps_${dateKey}`) || 0;
-      totalSum += stepsCount;
-
-      items.push({
-        date: d,
-        dayNum: d.getDate(),
-        isSunday: d.getDay() === 0,
-        steps: stepsCount,
-        isCurrent: isTodayItem,
-      });
-    }
-
-    const avgSteps = Math.round(totalSum / items.length);
-
-    return {
-      items,
-      avgSteps,
-      comparisonPercentile: 0,
-      activeWeeklyTrendPercent: 0,
-    };
+    return this.getCachedPast7DaysSteps(dayOffset);
   }
 
   /**
