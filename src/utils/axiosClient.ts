@@ -76,13 +76,18 @@ const isPublicAuthUrl = (url?: string): boolean => {
 
 export const clearStoredTokens = async () => {
   delete axiosClient.defaults.headers.common['Authorization'];
-  try {
-    await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(SESSION_ID_KEY);
-    await SecureStore.deleteItemAsync(USER_SESSION_KEY);
-  } catch (err) {
-    console.warn('[axiosClient] Clear tokens error:', err);
+  const results = await Promise.allSettled([
+    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
+    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+    SecureStore.deleteItemAsync(SESSION_ID_KEY),
+    SecureStore.deleteItemAsync(USER_SESSION_KEY),
+  ]);
+  if (__DEV__) {
+    results.forEach((r) => {
+      if (r.status === 'rejected') {
+        console.warn('[axiosClient] Clear token error:', r.reason);
+      }
+    });
   }
 };
 

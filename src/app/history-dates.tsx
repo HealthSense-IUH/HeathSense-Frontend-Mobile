@@ -252,11 +252,11 @@ export default function HistoryScreen() {
         {/* Main Content Flow */}
         <ScrollView
           className="flex-1 px-5 pt-2"
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 32) }}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => refetch()} tintColor="#0D6EFD" />}
         >
           {renderContent()}
+          <View style={{ height: Math.max(insets.bottom, 32) }} />
         </ScrollView>
       </SafeAreaView>
     </View>

@@ -66,11 +66,7 @@ const SpotCheckActivePod = React.memo(function SpotCheckActivePod() {
         backgroundColor: '#FFFFFF',
         borderWidth: 2,
         borderColor: '#10B981',
-        shadowColor: 'rgba(16, 185, 129, 0.25)',
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 1,
-        shadowRadius: 28,
-        elevation: 6,
+        boxShadow: '0px 12px 28px rgba(16, 185, 129, 0.25)',
         alignItems: 'center',
         justifyContent: 'center',
         padding: 12,
@@ -211,7 +207,8 @@ export default function AFibMeasureScreen() {
         await bleService.startSpotCheck();
       }
     } catch (err) {
-      console.warn('[SpotCheck] Failed to toggle spot check:', err);
+      const msg = err instanceof Error ? err.message : t('settings:ble.recording.startFailed');
+      Alert.alert(t('common:error.title'), msg);
     }
   };
 
@@ -220,7 +217,8 @@ export default function AFibMeasureScreen() {
       ppgRecorder.start();
       await bleService.sendCommand("CMD:START_SCREENING");
     } catch (err) {
-      console.warn("[AFibMeasure] Failed to send screening command:", err);
+      const msg = err instanceof Error ? err.message : t('settings:ble.recording.startFailed');
+      ppgRecorder.cancelRecording(msg);
     }
   };
 
@@ -322,11 +320,7 @@ export default function AFibMeasureScreen() {
           onPress={() => safeRouter.back()}
           className="w-11 h-11 rounded-full bg-white/95 shadow-sm border border-blue-100 items-center justify-center active:opacity-80"
           style={{
-            shadowColor: 'rgba(13, 110, 253, 0.08)',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 1,
-            shadowRadius: 6,
-            elevation: 2,
+            boxShadow: '0px 2px 6px rgba(13, 110, 253, 0.08)',
           }}
           aria-label={t('common:actions.back')}
         >
@@ -469,11 +463,7 @@ export default function AFibMeasureScreen() {
                     backgroundColor: '#FFFFFF',
                     borderWidth: 1,
                     borderColor: '#ECFDF5',
-                    shadowColor: 'rgba(5, 150, 105, 0.16)',
-                    shadowOffset: { width: 0, height: 12 },
-                    shadowOpacity: 1,
-                    shadowRadius: 28,
-                    elevation: 6,
+                    boxShadow: '0px 12px 28px rgba(5, 150, 105, 0.16)',
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: 16,
@@ -502,11 +492,7 @@ export default function AFibMeasureScreen() {
                 backgroundColor: '#EFF6FF',
                 borderWidth: 6,
                 borderColor: '#0D6EFD',
-                shadowColor: 'rgba(13, 110, 253, 0.25)',
-                shadowOffset: { width: 0, height: 8 },
-                shadowOpacity: 1,
-                shadowRadius: 20,
-                elevation: 6,
+                boxShadow: '0px 8px 20px rgba(13, 110, 253, 0.25)',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -537,11 +523,7 @@ export default function AFibMeasureScreen() {
                   backgroundColor: '#FFFFFF',
                   borderWidth: 1,
                   borderColor: '#F0F9FF',
-                  shadowColor: 'rgba(225, 29, 72, 0.18)',
-                  shadowOffset: { width: 0, height: 12 },
-                  shadowOpacity: 1,
-                  shadowRadius: 28,
-                  elevation: 6,
+                  boxShadow: '0px 12px 28px rgba(225, 29, 72, 0.18)',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -564,11 +546,7 @@ export default function AFibMeasureScreen() {
                 backgroundColor: '#F8FAFC',
                 borderWidth: 3,
                 borderColor: '#0D6EFD',
-                shadowColor: 'rgba(13, 110, 253, 0.2)',
-                shadowOffset: { width: 0, height: 8 },
-                shadowOpacity: 1,
-                shadowRadius: 20,
-                elevation: 5,
+                boxShadow: '0px 8px 20px rgba(13, 110, 253, 0.2)',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -588,11 +566,7 @@ export default function AFibMeasureScreen() {
                 borderWidth: 4,
                 borderColor: resultMeta.dot,
                 backgroundColor: resultMeta.bg,
-                shadowColor: resultMeta.dot,
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.25,
-                shadowRadius: 24,
-                elevation: 6,
+                boxShadow: '0px 10px 24px rgba(15, 23, 42, 0.16)',
               }}
             >
               {resultMeta.isRisk ? (
@@ -671,11 +645,7 @@ export default function AFibMeasureScreen() {
                   backgroundColor: '#FFFFFF',
                   borderWidth: 1,
                   borderColor: '#F0F9FF',
-                  shadowColor: 'rgba(13, 110, 253, 0.14)',
-                  shadowOffset: { width: 0, height: 12 },
-                  shadowOpacity: 1,
-                  shadowRadius: 28,
-                  elevation: 6,
+                  boxShadow: '0px 12px 28px rgba(13, 110, 253, 0.14)',
                   alignItems: 'center',
                   justifyContent: 'center',
                   padding: 16,
@@ -723,11 +693,7 @@ export default function AFibMeasureScreen() {
               className="rounded-2xl p-3.5 border border-white flex-row items-center justify-between mb-4"
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                shadowColor: 'rgba(15, 23, 42, 0.04)',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 1,
-                shadowRadius: 8,
-                elevation: 2,
+                boxShadow: '0px 2px 8px rgba(15, 23, 42, 0.04)',
               }}
             >
               {/* Step 1 */}
@@ -776,11 +742,7 @@ export default function AFibMeasureScreen() {
                   end={{ x: 1, y: 0 }}
                   style={{
                     borderRadius: 16,
-                    shadowColor: '#059669',
-                    shadowOffset: { width: 0, height: 8 },
-                    shadowOpacity: 0.35,
-                    shadowRadius: 18,
-                    elevation: 5,
+                    boxShadow: '0px 8px 18px rgba(5, 150, 105, 0.35)',
                     opacity: !isConnected ? 0.75 : 1,
                   }}
                 >
@@ -819,11 +781,9 @@ export default function AFibMeasureScreen() {
                 end={{ x: 1, y: 0 }}
                 style={{
                   borderRadius: 16,
-                  shadowColor: !availability.canScreen ? '#64748B' : '#3B82F6',
-                  shadowOffset: { width: 0, height: 8 },
-                  shadowOpacity: 0.35,
-                  shadowRadius: 18,
-                  elevation: 5,
+                  boxShadow: !availability.canScreen
+                    ? '0px 8px 18px rgba(100, 116, 139, 0.35)'
+                    : '0px 8px 18px rgba(59, 130, 246, 0.35)',
                   opacity: !isConnected || countdown !== null || isAnalyzing || !availability.canScreen ? 0.75 : 1,
                 }}
               >

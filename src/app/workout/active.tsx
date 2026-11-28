@@ -324,11 +324,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="bg-[#18181A] rounded-[32px] p-6 flex-1 items-center justify-center mb-3.5 relative overflow-hidden"
               style={{
-                shadowColor: '#000000',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.5,
-                shadowRadius: 10,
-                elevation: 3,
+                boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.5)',
               }}
             >
               {/* Confetti specks for Goal Reached */}
@@ -361,11 +357,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="bg-[#18181A] rounded-[32px] p-6 flex-1 items-center justify-center"
               style={{
-                shadowColor: '#000000',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.5,
-                shadowRadius: 10,
-                elevation: 3,
+                boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.5)',
               }}
             >
               <Text className="text-[#8E95A2] text-sm font-medium mb-2.5">
@@ -469,11 +461,7 @@ export default function ActiveWorkoutScreen() {
           <View
             className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-sm flex-1 items-center justify-center mb-4 mt-1"
             style={{
-              shadowColor: 'rgba(15, 23, 42, 0.04)',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 1,
-              shadowRadius: 12,
-              elevation: 2,
+              boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.04)',
             }}
           >
             {/* Giant Green Gradient Number */}
@@ -506,11 +494,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="w-full h-[47%] rounded-[28px] overflow-hidden mb-2.5 border border-slate-200/80 shadow-sm"
               style={{
-                shadowColor: 'rgba(15, 23, 42, 0.05)',
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: 1,
-                shadowRadius: 10,
-                elevation: 2,
+                boxShadow: '0px 3px 10px rgba(15, 23, 42, 0.05)',
               }}
             >
               <SportMapView status="detected" height="100%" showPolyline />
@@ -559,11 +543,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -587,11 +567,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -618,11 +594,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -646,11 +618,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -680,11 +648,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -703,11 +667,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -734,11 +694,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -762,11 +718,7 @@ export default function ActiveWorkoutScreen() {
                       <View
                         className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                         style={{
-                          shadowColor: 'rgba(15, 23, 42, 0.04)',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 1,
-                          shadowRadius: 6,
-                          elevation: 1,
+                          boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                         }}
                       >
                         <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -852,11 +804,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="bg-white rounded-[28px] p-5 border border-slate-100 shadow-sm items-center justify-center mb-2.5"
               style={{
-                shadowColor: 'rgba(15, 23, 42, 0.05)',
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: 1,
-                shadowRadius: 10,
-                elevation: 2,
+                boxShadow: '0px 3px 10px rgba(15, 23, 42, 0.05)',
               }}
             >
               <Text className="text-[#788292] text-xs font-semibold uppercase tracking-wider mb-1">
@@ -886,11 +834,7 @@ export default function ActiveWorkoutScreen() {
                   <View
                     className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                     style={{
-                      shadowColor: 'rgba(15, 23, 42, 0.04)',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 1,
-                      shadowRadius: 6,
-                      elevation: 1,
+                      boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                     }}
                   >
                     <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -909,11 +853,7 @@ export default function ActiveWorkoutScreen() {
                   <View
                     className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                     style={{
-                      shadowColor: 'rgba(15, 23, 42, 0.04)',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 1,
-                      shadowRadius: 6,
-                      elevation: 1,
+                      boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                     }}
                   >
                     <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -940,11 +880,7 @@ export default function ActiveWorkoutScreen() {
                   <View
                     className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                     style={{
-                      shadowColor: 'rgba(15, 23, 42, 0.04)',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 1,
-                      shadowRadius: 6,
-                      elevation: 1,
+                      boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                     }}
                   >
                     <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -968,11 +904,7 @@ export default function ActiveWorkoutScreen() {
                   <View
                     className="flex-1 bg-white rounded-[22px] p-4 border border-slate-100/90 shadow-sm justify-center"
                     style={{
-                      shadowColor: 'rgba(15, 23, 42, 0.04)',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 1,
-                      shadowRadius: 6,
-                      elevation: 1,
+                      boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.04)',
                     }}
                   >
                     <Text className="text-[#788292] text-xs font-medium mb-1">
@@ -1004,11 +936,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="bg-white rounded-[32px] p-6 shadow-sm flex-1 items-center justify-center mb-3"
               style={{
-                shadowColor: 'rgba(15, 23, 42, 0.04)',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 1,
-                shadowRadius: 12,
-                elevation: 2,
+                boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.04)',
               }}
             >
               {isResting ? (
@@ -1104,11 +1032,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="bg-white rounded-[32px] p-6 shadow-sm flex-1 items-center justify-center mb-3.5 relative overflow-hidden"
               style={{
-                shadowColor: 'rgba(15, 23, 42, 0.04)',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 1,
-                shadowRadius: 12,
-                elevation: 2,
+                boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.04)',
               }}
             >
               {/* Confetti specks for Goal Reached */}
@@ -1157,11 +1081,7 @@ export default function ActiveWorkoutScreen() {
             <View
               className="bg-white rounded-[32px] p-6 shadow-sm flex-1 items-center justify-center"
               style={{
-                shadowColor: 'rgba(15, 23, 42, 0.04)',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 1,
-                shadowRadius: 12,
-                elevation: 2,
+                boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.04)',
               }}
             >
               <Text className="text-[#788292] text-sm font-medium mb-2.5">

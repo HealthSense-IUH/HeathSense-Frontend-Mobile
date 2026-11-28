@@ -255,6 +255,9 @@ class PpgRecorder {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_DATES] });
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_BY_DATE] });
 
+      // Dọn các tệp CSV PPG cũ đã tải lên (giữ 10 tệp gần nhất) để tránh phình bộ nhớ máy
+      this.pruneOldRecordings(10);
+
       store.setRecordingState({
         isAnalyzing: false,
         isExportingRecording: false,
@@ -273,6 +276,26 @@ class PpgRecorder {
       throw err;
     } finally {
       this.isExporting = false;
+    }
+  }
+
+  private pruneOldRecordings(keepCount: number) {
+    try {
+      const directory = new Directory(Paths.document, "huywatch-recordings");
+      if (!directory.exists) return;
+      const entries = directory
+        .list()
+        .filter((entry): entry is File => entry instanceof File && entry.name.endsWith(".csv"))
+        .sort((a, b) => b.name.localeCompare(a.name));
+      entries.slice(keepCount).forEach((oldFile) => {
+        try {
+          oldFile.delete();
+        } catch {
+          // ignore cleanup failure on individual file
+        }
+      });
+    } catch {
+      // ignore cleanup failure
     }
   }
 }

@@ -76,9 +76,10 @@ export function hasActiveQueue(state: CurrentQueueStateResponse | null): boolean
  * Luồng tư vấn của hội viên (giống web use-consultations-logic, phần member):
  * gửi yêu cầu → hàng đợi → bác sĩ nhận → xác nhận → phiên 15 phút; trả bằng lượt tư vấn.
  */
-export function useConsultationsLogic() {
+export function useConsultationsLogic(options?: { autoLoad?: boolean }) {
+  const autoLoad = options?.autoLoad ?? true;
   const [alert, setAlert] = useState<AlertState | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(autoLoad);
   const [actionLoading, setActionLoading] = useState(false);
   const [healthRecords, setHealthRecords] = useState<HealthRecordItem[]>([]);
   const [wallet, setWallet] = useState<CreditWallet | null>(null);
@@ -89,6 +90,25 @@ export function useConsultationsLogic() {
   const [insufficientCredits, setInsufficientCredits] = useState(false);
   const [requestForm, setRequestForm] = useState<RequestFormData>(EMPTY_FORM);
   const confirmLockRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const loadHealthRecords = useCallback(async () => {
+    try {
+      const res = await consultationApi.listMyHealthRecords({ page: 1, size: 10 });
+      if (isMountedRef.current) {
+        setHealthRecords(unwrap<{ content?: HealthRecordItem[] }>(res)?.content ?? []);
+      }
+    } catch {
+      // giữ danh sách cũ nếu lỗi mạng tạm thời
+    }
+  }, []);
 
   const fetchCurrentQueueState = useCallback(async () => {
     try {
@@ -171,27 +191,29 @@ export function useConsultationsLogic() {
         setHealthRecords(unwrap<{ content?: HealthRecordItem[] }>(recRes.value)?.content ?? []);
       }
 
-      if (reqRes.status === 'rejected' && sessRes.status === 'rejected') {
+      if (reqRes.status === 'rejected' && sessRes.status === 'rejected' && isMountedRef.current) {
         setAlert({ type: 'error', text: readError(reqRes.reason, i18n.t('consultation:logic.alerts.loadDataFailed')) });
       }
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    if (!autoLoad) return;
     queueMicrotask(() => void loadData());
-  }, [loadData]);
+  }, [autoLoad, loadData]);
 
   // Đang trong hàng đợi / chờ xác nhận thì hỏi lại server mỗi 4 giây (giống web)
   useEffect(() => {
+    if (!autoLoad) return;
     const phase = currentQueueState?.phase;
     if (phase !== 'QUEUE' && phase !== 'WAITING_CONFIRMATION') return;
     const interval = setInterval(() => {
       void fetchCurrentQueueState();
     }, 4000);
     return () => clearInterval(interval);
-  }, [currentQueueState?.phase, fetchCurrentQueueState]);
+  }, [autoLoad, currentQueueState?.phase, fetchCurrentQueueState]);
 
   /** Gửi yêu cầu & vào hàng đợi. Trả về 'ok' | 'conflict' (đang có yêu cầu) | 'error'. */
   const handleCreateRequest = async (): Promise<'ok' | 'conflict' | 'error'> => {
@@ -403,6 +425,7 @@ export function useConsultationsLogic() {
     requestForm,
     setRequestForm,
     loadData,
+    loadHealthRecords,
     fetchCurrentQueueState,
     refreshWallet,
     handleCreateRequest,

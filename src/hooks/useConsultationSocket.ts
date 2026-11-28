@@ -27,7 +27,7 @@ export function useConsultationSocket(
   useEffect(() => {
     if (!sessionId || sessionId === 'undefined') {
       if (clientRef.current) {
-        console.log('[ConsultationSocket] Deactivating socket (no session ID)');
+        if (__DEV__) console.log('[ConsultationSocket] Deactivating socket (no session ID)');
         void clientRef.current.deactivate();
         clientRef.current = null;
       }
@@ -43,13 +43,13 @@ export function useConsultationSocket(
         const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
 
         if (!accessToken || !isMounted) {
-          console.warn('[ConsultationSocket] No access token or unmounted');
+          if (__DEV__) console.warn('[ConsultationSocket] No access token or unmounted');
           setConnectionStatus('idle');
           return;
         }
 
         const brokerURL = getWebSocketUrl(API_BASE_URL);
-        console.log(`[ConsultationSocket] Connecting to ${brokerURL} for session ${sessionId}...`);
+        if (__DEV__) console.log(`[ConsultationSocket] Connecting to ${brokerURL} for session ${sessionId}...`);
 
         stompClient = new Client({
           brokerURL,
@@ -70,7 +70,7 @@ export function useConsultationSocket(
                 };
               }
             } catch (err) {
-              console.warn('[ConsultationSocket] Error fetching fresh token:', err);
+              if (__DEV__) console.warn('[ConsultationSocket] Error fetching fresh token:', err);
             }
           },
           debug: (str) => {
@@ -80,12 +80,11 @@ export function useConsultationSocket(
           },
           onConnect: () => {
             if (!isMounted) return;
-            console.log(`[ConsultationSocket] Connected to STOMP broker! Subscribing to session ${sessionId}...`);
+            if (__DEV__) console.log(`[ConsultationSocket] Connected to STOMP broker! Subscribing to session ${sessionId}...`);
             setConnectionStatus('connected');
 
             stompClient?.subscribe(`/topic/consultation-sessions/${sessionId}`, (frame: IMessage) => {
               try {
-                console.log('[ConsultationSocket] Frame received:', frame.body);
                 const parsed = JSON.parse(preserveUnsafeIntegers(frame.body));
                 const messageData: ConsultationMessageItem | undefined = parsed?.data
                   ? parsed.data
@@ -94,26 +93,26 @@ export function useConsultationSocket(
                   : undefined;
 
                 if (messageData && messageData.id) {
-                  console.log('[ConsultationSocket] Message dispatched to listener:', messageData.id, messageData.content);
+                  if (__DEV__) console.log('[ConsultationSocket] Message dispatched to listener:', messageData.id);
                   onMessageRef.current(messageData);
-                } else {
-                  console.warn('[ConsultationSocket] Frame does not contain valid message item:', frame.body);
+                } else if (__DEV__) {
+                  console.warn('[ConsultationSocket] Frame does not contain valid message item');
                 }
               } catch (e) {
-                console.warn('[ConsultationSocket] Failed to parse STOMP message frame:', e, frame.body);
+                if (__DEV__) console.warn('[ConsultationSocket] Failed to parse STOMP message frame:', e);
               }
             });
           },
           onStompError: (error) => {
-            console.warn('[ConsultationSocket] STOMP Error frame:', error);
+            if (__DEV__) console.warn('[ConsultationSocket] STOMP Error frame:', error);
             if (isMounted) setConnectionStatus('error');
           },
           onWebSocketError: (error) => {
-            console.warn('[ConsultationSocket] WebSocket transport error:', error);
+            if (__DEV__) console.warn('[ConsultationSocket] WebSocket transport error:', error);
             if (isMounted) setConnectionStatus('error');
           },
           onDisconnect: () => {
-            console.log('[ConsultationSocket] STOMP disconnected');
+            if (__DEV__) console.log('[ConsultationSocket] STOMP disconnected');
             if (isMounted) setConnectionStatus('idle');
           },
         });
@@ -121,7 +120,7 @@ export function useConsultationSocket(
         clientRef.current = stompClient;
         stompClient.activate();
       } catch (e) {
-        console.warn('[ConsultationSocket] Connect socket error:', e);
+        if (__DEV__) console.warn('[ConsultationSocket] Connect socket error:', e);
         if (isMounted) setConnectionStatus('error');
       }
     };
@@ -131,7 +130,7 @@ export function useConsultationSocket(
     return () => {
       isMounted = false;
       if (stompClient) {
-        console.log('[ConsultationSocket] Cleanup deactivating socket');
+        if (__DEV__) console.log('[ConsultationSocket] Cleanup deactivating socket');
         void stompClient.deactivate();
       }
       clientRef.current = null;

@@ -97,6 +97,7 @@ class HuyWatchBleService {
   private isConnecting = false;
   private manualDisconnect = false;
   private reconnectTimer: TimerHandle | null = null;
+  private reconnectScanTimer: TimerHandle | null = null;
   private scanningForReconnect = false;
   private notificationUpdateAt = 0;
   private storeUpdateAt = 0;
@@ -109,6 +110,9 @@ class HuyWatchBleService {
   private emergencyStateTimer: TimerHandle | null = null;
   private lastEmergencyLine: string | null = null;
   private lastEmergencyLineAt: number = 0;
+  private foregroundChannelId: string | null = null;
+  private cachedFgsTypes: AndroidForegroundServiceType[] | undefined = undefined;
+  private cachedFgsCheckedAt = 0;
 
   async bootstrap() {
     if (this.started) {
@@ -154,6 +158,11 @@ class HuyWatchBleService {
 
   dispose() {
     this.clearReconnectTimer();
+    this.stopBatteryPeriodicRead();
+    if (this.emergencyStateTimer) {
+      clearTimeout(this.emergencyStateTimer);
+      this.emergencyStateTimer = null;
+    }
     this.listeners.forEach((listener) => listener.remove());
     this.listeners = [];
     this.started = false;
@@ -311,12 +320,11 @@ class HuyWatchBleService {
 
   /**
    * Bắt đầu đo tức thời (Spot-check sinh hiệu BPM, SpO2)
-   * Gửi CMD:START_MEASURE tới ESP32, KHÔNG bị chặn bởi 10 phút hồi phục tim (cooldown) sau tập
+   * Gửi CMD:START_MEASURE tới thiết bị đeo, KHÔNG bị chặn bởi 10 phút hồi phục tim (cooldown) sau tập
    */
   async startSpotCheck() {
-    const store = useBleStore.getState();
-    store.setIsSpotChecking(true);
     await this.sendCommand("CMD:START_MEASURE");
+    useBleStore.getState().setIsSpotChecking(true);
   }
 
   /**
@@ -325,7 +333,9 @@ class HuyWatchBleService {
   async stopSpotCheck() {
     const store = useBleStore.getState();
     store.setIsSpotChecking(false);
-    await this.sendCommand("CMD:IDLE");
+    if (store.connectedDeviceId) {
+      await this.sendCommand("CMD:IDLE");
+    }
   }
 
   async cancelEmergency() {
@@ -435,6 +445,14 @@ class HuyWatchBleService {
         }
 
         this.clearReconnectTimer();
+        this.stopBatteryPeriodicRead();
+        if (store.isRecordingPpg) {
+          ppgRecorder.cancelRecording(i18n.t("settings:ble.recording.interruptedBluetoothOff"));
+        }
+        if (store.isSpotChecking) {
+          store.setIsSpotChecking(false);
+        }
+        this.lastBleWorkoutSteps = null;
         store.setConnectedDevice(null);
         store.resetLivePpgData();
         void this.clearEmergency();
@@ -638,12 +656,13 @@ class HuyWatchBleService {
     }
   }
 
-  // Tách raw bytes thành các dòng hoàn chỉnh, buffer dòng chưa kết thúc
+  // Tách raw bytes thành các dòng hoàn chỉnh, buffer dòng chưa kết thúc (giới hạn kích thước chống tràn bộ nhớ)
   private extractLines(raw: string): string[] {
     const text = this.ppgLineBuffer + raw;
     const lines = text.split(/\r?\n/);
-    this.ppgLineBuffer =
+    const trailing =
       text.endsWith("\n") || text.endsWith("\r\n") ? "" : (lines.pop() ?? "");
+    this.ppgLineBuffer = trailing.length > 4096 ? trailing.slice(-512) : trailing;
     return lines.flatMap((l) => {
       const trimmed = l.trim();
       return trimmed ? [trimmed] : [];
@@ -688,6 +707,15 @@ class HuyWatchBleService {
       return;
     }
 
+    this.stopBatteryPeriodicRead();
+    if (store.isRecordingPpg) {
+      ppgRecorder.cancelRecording(i18n.t("settings:ble.recording.interruptedDisconnected"));
+    }
+    if (store.isSpotChecking) {
+      store.setIsSpotChecking(false);
+    }
+    this.lastBleWorkoutSteps = null;
+
     store.setConnectedDevice(null);
     store.resetHealthData();
     void this.clearEmergency();
@@ -727,6 +755,11 @@ class HuyWatchBleService {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    if (this.reconnectScanTimer) {
+      clearTimeout(this.reconnectScanTimer);
+      this.reconnectScanTimer = null;
+    }
+    this.scanningForReconnect = false;
   }
 
   private async reconnectCycle() {
@@ -778,8 +811,9 @@ class HuyWatchBleService {
       return;
     }
 
-    setTimeout(
+    this.reconnectScanTimer = setTimeout(
       () => {
+        this.reconnectScanTimer = null;
         this.scanningForReconnect = false;
         const current = useBleStore.getState();
 
@@ -845,19 +879,20 @@ class HuyWatchBleService {
     if (Platform.OS !== "android") {
       return;
     }
-    await notifee.requestPermission();
 
-    // Ensure Bluetooth + connected-device permission before starting a connectedDevice FGS
-    const btPerm = await requestBluetoothPermissions();
-
-    let foregroundServiceTypes: AndroidForegroundServiceType[] | undefined;
+    const now = Date.now();
     const sdk =
       typeof Platform.Version === "string"
         ? parseInt(Platform.Version, 10)
         : (Platform.Version as number);
-    try {
-      if (btPerm.ok) {
-        if (sdk >= 34) {
+
+    // Cache permission & channel setup for 60s instead of hitting Android Native Bridge every 2s during PPG stream
+    if (!this.foregroundChannelId || now - this.cachedFgsCheckedAt > 60_000) {
+      await notifee.requestPermission();
+      const btPerm = await requestBluetoothPermissions();
+      let foregroundServiceTypes: AndroidForegroundServiceType[] | undefined;
+      try {
+        if (btPerm.ok && sdk >= 34) {
           const hasConnected = await PermissionsAndroid.check(
             "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" as Permission,
           );
@@ -867,16 +902,19 @@ class HuyWatchBleService {
             ];
           }
         }
+      } catch (err) {
+        if (__DEV__) console.warn("Error checking connected device permission:", err);
       }
-    } catch (err) {
-      console.warn("Error checking connected device permission:", err);
+      this.cachedFgsTypes = foregroundServiceTypes;
+      this.foregroundChannelId = await this.createForegroundChannel();
+      this.cachedFgsCheckedAt = now;
     }
 
-    // Android 14+: service connectedDevice cần quyền Bluetooth; thiếu quyền mà vẫn bật thì hệ điều hành đánh sập app.
-    // Khi đó chỉ hiện thông báo thường (không chạy nền) thay vì foreground service.
-    const runAsForegroundService = sdk < 34 || foregroundServiceTypes !== undefined;
+    const foregroundServiceTypes = this.cachedFgsTypes;
+    const channelId = this.foregroundChannelId;
 
-    const channelId = await this.createForegroundChannel();
+    // Android 14+: service connectedDevice cần quyền Bluetooth; thiếu quyền mà vẫn bật thì hệ điều hành đánh sập app.
+    const runAsForegroundService = sdk < 34 || foregroundServiceTypes !== undefined;
     const hasHealthData =
       typeof bpm === "number" &&
       bpm > 0 &&
@@ -997,6 +1035,7 @@ class HuyWatchBleService {
       store.setEmergencyState({
         active: true,
         type,
+        countdownSeconds: null,
         emergencyPayload: line,
       });
       void this.displayEmergencyNotification(line, null, type, true);

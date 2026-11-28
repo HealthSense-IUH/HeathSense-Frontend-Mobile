@@ -26,11 +26,7 @@ export const StepHeroCard: React.FC<StepHeroCardProps> = ({
     <View
       className="mb-4 rounded-3xl bg-white border border-slate-100 p-6 shadow-xs"
       style={{
-        shadowColor: 'rgba(15, 23, 42, 0.04)',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 1,
-        shadowRadius: 10,
-        elevation: 2,
+        boxShadow: '0px 4px 10px rgba(15, 23, 42, 0.04)',
       }}
     >
       <View className="flex-row items-start justify-between">

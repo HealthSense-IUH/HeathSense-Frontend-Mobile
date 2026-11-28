@@ -311,7 +311,10 @@
     "downloadUrlNotFound": "Không tìm thấy đường dẫn tải file.",
     "downloadUrlFailed": "Không thể lấy đường dẫn tải tệp.",
     "downloading": "Đang tải...",
-    "downloadCsv": "Tải CSV gốc"
+    "downloadCsv": "Tải CSV gốc",
+    "shareReport": "Chia sẻ kết quả",
+    "shareTitle": "Kết quả tầm soát Rung nhĩ (AFib) – HealthSense",
+    "shareDisclaimer": "Kết quả tầm soát AI chỉ mang tính tham khảo, không thay thế ECG hay chẩn đoán của bác sĩ."
   },
   "measurementVisuals": {
     "sqi": {

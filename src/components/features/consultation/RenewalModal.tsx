@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Clock, CreditCard, History, RefreshCw, Shield, X } from 'lucide-react-native';
@@ -91,13 +91,18 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
     }
   }, [sessionId]);
 
+  const fetchDataRef = useRef(fetchData);
+  useEffect(() => {
+    fetchDataRef.current = fetchData;
+  }, [fetchData]);
+
   useEffect(() => {
     if (!visible || !sessionId) return;
     queueMicrotask(() => {
       setTab('manage');
-      void fetchData();
+      void fetchDataRef.current();
     });
-  }, [visible, sessionId, fetchData]);
+  }, [visible, sessionId]);
 
   if (!session) return null;
   const isSessionActive = session.status === 'ACTIVE';
@@ -300,7 +305,7 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
                     </View>
                   ) : (
                     extensions.map((ext, idx) => (
-                      <View key={String(ext.id ?? `ext-${idx}`)} className="p-3.5 rounded-xl border border-border bg-card" style={{ gap: 6 }}>
+                      <View key={String(ext.id ?? `${ext.appliedAt}-${ext.newEndsAt}`)} className="p-3.5 rounded-xl border border-border bg-card" style={{ gap: 6 }}>
                         <View className="flex-row items-center justify-between">
                           <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.extensionNumber', { number: idx + 1 })}</Text>
                           <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">

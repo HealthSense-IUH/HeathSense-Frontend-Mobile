@@ -43,6 +43,21 @@ function StatusPill({ label, bg, text, border }: { label: string; bg: string; te
   );
 }
 
+function WalletBalanceBanner({ wallet, title, breakdown }: { wallet: CreditWallet; title: string; breakdown: string }) {
+  return (
+    <View className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 flex-row items-center justify-between">
+      <View className="flex-row items-center flex-1" style={{ gap: 10 }}>
+        <Coins size={20} color="#059669" />
+        <View className="flex-1">
+          <Text className="text-xs font-medium text-emerald-900">{title}</Text>
+          <Text className="text-[11px] text-emerald-700">{breakdown}</Text>
+        </View>
+      </View>
+      <Text className="text-lg font-black text-emerald-700">{formatCreditQuantity(wallet.available)}</Text>
+    </View>
+  );
+}
+
 /** Chi tiết đơn mua lượt (giống web OrderDetailDialog): thông tin đơn, thanh toán, mở PayOS, hủy đơn. */
 export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDetailModalProps) {
   const { t } = useTranslation('credits');
@@ -57,6 +72,7 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
     onWalletUpdatedRef.current = onWalletUpdated;
   }, [onWalletUpdated]);
 
+  const loadRef = useRef<() => Promise<void>>(async () => {});
   const load = useCallback(async () => {
     if (!orderId) return;
     setLoading(true);
@@ -74,12 +90,16 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
   }, [orderId]);
 
   useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
+
+  useEffect(() => {
     if (!orderId) return;
     queueMicrotask(() => {
       setDetail(null);
-      void load();
+      void loadRef.current();
     });
-  }, [orderId, load]);
+  }, [orderId]);
 
   const handleCancel = () => {
     if (!orderId) return;
@@ -93,7 +113,7 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
           try {
             const data = unwrap<CreditOrderDetail>(await creditsApi.cancelOrder(orderId));
             setDetail(data);
-            if (data?.wallet) onWalletUpdated?.(data.wallet);
+            if (data?.wallet) onWalletUpdatedRef.current?.(data.wallet);
             Alert.alert(t('orderDetail.toast.cancelledTitle'), t('orderDetail.toast.cancelledDescription'));
           } catch (err) {
             Alert.alert(t('orderDetail.toast.cancelFailedTitle'), readCreditsError(err, t('orderDetail.toast.tryLater')).message);
@@ -174,18 +194,11 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
                 ) : null}
 
                 {detail?.wallet ? (
-                  <View className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 flex-row items-center justify-between">
-                    <View className="flex-row items-center flex-1" style={{ gap: 10 }}>
-                      <Coins size={20} color="#059669" />
-                      <View className="flex-1">
-                        <Text className="text-xs font-medium text-emerald-900">{t('orderDetail.currentBalance')}</Text>
-                        <Text className="text-[11px] text-emerald-700">
-                          {t('orderDetail.walletBreakdown', { balance: detail.wallet.balance, reserved: detail.wallet.reserved })}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text className="text-lg font-black text-emerald-700">{formatCreditQuantity(detail.wallet.available)}</Text>
-                  </View>
+                  <WalletBalanceBanner
+                    wallet={detail.wallet}
+                    title={t('orderDetail.currentBalance')}
+                    breakdown={t('orderDetail.walletBreakdown', { balance: detail.wallet.balance, reserved: detail.wallet.reserved })}
+                  />
                 ) : null}
 
                 {canPay ? (

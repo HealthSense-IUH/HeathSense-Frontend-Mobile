@@ -12,16 +12,18 @@ export function EmergencyAlertOverlay() {
   const emergencyType = useBleStore((state) => state.emergencyType);
   const emergencyCountdownSeconds = useBleStore((state) => state.emergencyCountdownSeconds);
 
-  const [prevActive, setPrevActive] = useState(false);
+  const [prevKey, setPrevKey] = useState('0:');
   const [dismissed, setDismissed] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  // Reset dismissed state when emergencyActive toggles
-  if (emergencyActive !== prevActive) {
-    setPrevActive(emergencyActive);
-    if (!emergencyActive) {
+  // Reset dismissed state when emergency ends or escalates from countdown to confirmed
+  const stateKey = `${emergencyActive ? 1 : 0}:${typeof emergencyCountdownSeconds === 'number' ? 'cd' : 'cf'}`;
+  if (stateKey !== prevKey) {
+    const escalated = prevKey === '1:cd' && stateKey === '1:cf';
+    setPrevKey(stateKey);
+    if (!emergencyActive || escalated) {
       setDismissed(false);
-      setCancelling(false);
+      if (!emergencyActive) setCancelling(false);
     }
   }
 

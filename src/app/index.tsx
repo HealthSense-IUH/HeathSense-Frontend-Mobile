@@ -4,7 +4,8 @@ import { useAuthStore } from '@/services/authentication/authStore';
 
 export default function Index() {
   const { isPaired, isInitialized: isBleInitialized } = useBLE();
-  const { isAuthenticated, isInitialized: isAuthInitialized } = useAuthStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isAuthInitialized = useAuthStore((s) => s.isInitialized);
 
   if (!isBleInitialized || !isAuthInitialized) {
     return null; // Chờ init xong

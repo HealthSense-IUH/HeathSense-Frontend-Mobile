@@ -74,16 +74,21 @@ export function SessionContinuationBanner({ session, onSessionRefreshed }: Props
     }
   }, [queueV1, isActive, session.id, session.continuationRound]);
 
+  const fetchContinuationRef = useRef(fetchContinuation);
+  useEffect(() => {
+    fetchContinuationRef.current = fetchContinuation;
+  }, [fetchContinuation]);
+
   // Hết khối mà phiên vẫn ACTIVE → hỏi trạng thái tiếp tục mỗi 4 giây
   useEffect(() => {
     if (!queueV1 || !isActive || !isBlockEnded) return;
-    const first = setTimeout(() => void fetchContinuation(), 0);
-    const interval = setInterval(() => void fetchContinuation(), 4000);
+    const first = setTimeout(() => void fetchContinuationRef.current(), 0);
+    const interval = setInterval(() => void fetchContinuationRef.current(), 4000);
     return () => {
       clearTimeout(first);
       clearInterval(interval);
     };
-  }, [queueV1, isActive, isBlockEnded, fetchContinuation]);
+  }, [queueV1, isActive, isBlockEnded]);
 
   const graceRefreshed = useRef(false);
   useEffect(() => {

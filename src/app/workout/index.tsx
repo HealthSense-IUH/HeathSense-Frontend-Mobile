@@ -131,11 +131,7 @@ export default function WorkoutHubScreen() {
           onPress={() => safeRouter.navigate('/workout/steps')}
           className="mb-5 rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm active:opacity-90"
           style={{
-            shadowColor: 'rgba(15, 23, 42, 0.05)',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 1,
-            shadowRadius: 10,
-            elevation: 2,
+            boxShadow: '0px 4px 10px rgba(15, 23, 42, 0.05)',
           }}
         >
           <View className="flex-row items-center justify-between mb-3">
@@ -202,11 +198,7 @@ export default function WorkoutHubScreen() {
           onPress={() => safeRouter.navigate('/workout/catalog')}
           className="mb-5 rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm active:opacity-85"
           style={{
-            shadowColor: 'rgba(15, 23, 42, 0.05)',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 1,
-            shadowRadius: 10,
-            elevation: 2,
+            boxShadow: '0px 4px 10px rgba(15, 23, 42, 0.05)',
           }}
         >
           <View className="flex-row items-center gap-2 mb-3">

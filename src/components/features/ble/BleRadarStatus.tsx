@@ -82,11 +82,7 @@ export const BleRadarStatus: React.FC<BleRadarStatusProps> = ({
     <View 
       className="relative bg-white rounded-[28px] border border-slate-100 p-6 flex flex-col items-center justify-center text-center overflow-hidden min-h-[290px] mb-6"
       style={{
-        shadowColor: 'rgba(13, 110, 253, 0.08)',
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 1,
-        shadowRadius: 36,
-        elevation: 4,
+        boxShadow: '0px 12px 36px rgba(13, 110, 253, 0.08)',
       }}
     >
       {/* Top Right Settings Gear Button */}
@@ -142,9 +138,7 @@ export const BleRadarStatus: React.FC<BleRadarStatusProps> = ({
             justifyContent: 'center',
             borderWidth: 1,
             borderColor: 'rgba(191, 219, 254, 0.5)',
-            shadowColor: 'rgba(13, 110, 253, 0.1)',
-            shadowRadius: 8,
-            elevation: 1,
+            boxShadow: '0px 2px 8px rgba(13, 110, 253, 0.008)',
           }}
         >
           {/* Center BLE Sensor Target Circle (64x64 px) - Explicit Circular Gradient */}
@@ -159,11 +153,7 @@ export const BleRadarStatus: React.FC<BleRadarStatusProps> = ({
               overflow: 'hidden',
               alignItems: 'center',
               justifyContent: 'center',
-              shadowColor: 'rgba(13, 110, 253, 0.35)',
-              shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: 1,
-              shadowRadius: 16,
-              elevation: 6,
+              boxShadow: '0px 6px 16px rgba(13, 110, 253, 0.35)',
             }}
           >
             {/* Exact Concentric BLE Wave Signal Icon from Stitch */}

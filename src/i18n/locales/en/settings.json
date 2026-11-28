@@ -44,7 +44,10 @@
     "recording": {
       "notEnoughSamples": "Not enough samples for the 1-minute Phase 1. Recording cancelled.",
       "interruptedMotion": "The AFib measurement was interrupted by hand movement.",
-      "interruptedRemoved": "The measurement was interrupted because the device was removed."
+      "interruptedRemoved": "The measurement was interrupted because the device was removed.",
+      "interruptedDisconnected": "The measurement was interrupted because the Bluetooth connection was lost.",
+      "interruptedBluetoothOff": "The measurement was interrupted because Bluetooth was turned off.",
+      "startFailed": "Could not send start command to the wearable device. Please try again."
     },
     "emergency": {
       "channelName": "HuyWatch SOS Emergency Alert",

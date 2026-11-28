@@ -278,11 +278,7 @@ export default function HomeScreen() {
               end={{ x: 1, y: 0 }}
               className="px-3.5 py-2 rounded-xl flex-row items-center shadow-md active:opacity-80"
               style={{
-                shadowColor: 'rgba(13, 110, 253, 0.3)',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 1,
-                shadowRadius: 8,
-                elevation: 3,
+                boxShadow: '0px 2px 8px rgba(13, 110, 253, 0.3)',
                 borderRadius: 4,
               }}
             >

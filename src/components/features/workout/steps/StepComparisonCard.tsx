@@ -24,11 +24,7 @@ export const StepComparisonCard: React.FC<StepComparisonCardProps> = ({
     <View
       className="mb-8 rounded-3xl bg-white border border-slate-100 p-5 shadow-xs"
       style={{
-        shadowColor: 'rgba(15, 23, 42, 0.04)',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 1,
-        shadowRadius: 10,
-        elevation: 2,
+        boxShadow: '0px 4px 10px rgba(15, 23, 42, 0.04)',
       }}
     >
       <Text className="text-base font-bold text-slate-900 mb-1">{t('steps.comparison.title')}</Text>

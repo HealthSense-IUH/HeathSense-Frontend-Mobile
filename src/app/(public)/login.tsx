@@ -290,7 +290,7 @@ export default function LoginScreen() {
                   flexGrow: 1,
                   paddingHorizontal: 24,
                   paddingTop: 12,
-                  paddingBottom: androidKeyboardHeight > 0 ? androidKeyboardHeight + 24 : 32,
+                  paddingBottom: 32,
                   justifyContent: androidKeyboardHeight > 0 ? 'flex-start' : 'center',
                 }}
                 keyboardShouldPersistTaps="handled"
@@ -302,6 +302,7 @@ export default function LoginScreen() {
                   error={error}
                   onNavigateToRegister={() => router.push('/(public)/register' as any)}
                 />
+                {androidKeyboardHeight > 0 ? <View style={{ height: androidKeyboardHeight }} /> : null}
               </ScrollView>
             </KeyboardAvoidingView>
           </Animated.View>

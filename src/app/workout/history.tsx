@@ -578,11 +578,7 @@ export default function WorkoutHistoryScreen() {
         <View
           className="mx-4 mt-1 mb-5 rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm relative overflow-hidden"
           style={{
-            shadowColor: 'rgba(15, 23, 42, 0.05)',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 1,
-            shadowRadius: 12,
-            elevation: 2,
+            boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.05)',
           }}
         >
           {/* Top Line: Date Range & Quick Period Navigation */}
@@ -963,11 +959,7 @@ export default function WorkoutHistoryScreen() {
               top: 155,
               left: 24,
               minWidth: 220,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.16,
-              shadowRadius: 18,
-              elevation: 12,
+              boxShadow: '0px 8px 18px rgba(0, 0, 0, 0.16)',
             }}
           >
             {filterOptions.map((opt) => {

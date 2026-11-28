@@ -192,11 +192,7 @@ export default function PreWorkoutScreen() {
               className="bg-white rounded-[32px] p-5 border border-slate-100/90 shadow-sm mb-4 justify-between"
               style={{
                 minHeight: targetType === 'NONE' ? 140 : 210,
-                shadowColor: 'rgba(15, 23, 42, 0.06)',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 1,
-                shadowRadius: 14,
-                elevation: 3,
+                boxShadow: '0px 4px 14px rgba(15, 23, 42, 0.06)',
               }}
             >
               {/* Target Dropdown Button */}
@@ -341,11 +337,7 @@ export default function PreWorkoutScreen() {
           <View
             className="bg-white rounded-[32px] p-5 border border-slate-100 shadow-sm flex-1 justify-between mb-4 mt-1"
             style={{
-              shadowColor: 'rgba(15, 23, 42, 0.04)',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 1,
-              shadowRadius: 12,
-              elevation: 2,
+              boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.04)',
             }}
           >
             {/* Sport Illustration */}

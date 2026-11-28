@@ -151,11 +151,7 @@ export function WorkoutCalendarModal({
           onPress={(e) => e.stopPropagation()}
           className="bg-white rounded-t-[32px] px-6 pt-5 pb-8 shadow-2xl"
           style={{
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: -4 },
-            shadowOpacity: 0.15,
-            shadowRadius: 16,
-            elevation: 10,
+            boxShadow: '0px -4px 16px rgba(0, 0, 0, 0.15)',
           }}
         >
           {/* Header Row: Prev Month, Title, Next Month */}

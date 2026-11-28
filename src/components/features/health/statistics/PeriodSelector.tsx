@@ -18,11 +18,7 @@ export function PeriodSelector({ monthText, onPrev, onNext, disableNext = false 
       <View
         className="bg-white px-3 py-1.5 rounded-full flex-row items-center justify-center border border-slate-100 self-center"
         style={{
-          shadowColor: 'rgba(13, 110, 253, 0.06)',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 1,
-          shadowRadius: 12,
-          elevation: 2,
+          boxShadow: '0px 4px 12px rgba(13, 110, 253, 0.06)',
         }}
       >
         <Pressable

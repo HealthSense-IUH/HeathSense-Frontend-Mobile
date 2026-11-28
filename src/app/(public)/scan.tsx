@@ -262,7 +262,6 @@ export default function BleScanScreen() {
           justifyContent: "space-between",
           paddingHorizontal: 20, // 1.25rem (px-5)
           paddingTop: 10,
-          paddingBottom: Math.max(insets.bottom, 24),
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -282,11 +281,7 @@ export default function BleScanScreen() {
                   overflow: "hidden",
                   alignItems: "center",
                   justifyContent: "center",
-                  shadowColor: "rgba(13, 110, 253, 0.25)",
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 1,
-                  shadowRadius: 10,
-                  elevation: 4,
+                  boxShadow: '0px 4px 10px rgba(13, 110, 253, 0.25)',
                   marginRight: 10,
                 }}
               >
@@ -306,11 +301,7 @@ export default function BleScanScreen() {
                 aria-label={t("scan.refresh")}
                 className="w-9 h-9 rounded-full bg-white border border-slate-200/80 items-center justify-center shadow-sm active:opacity-80 mr-2"
                 style={{
-                  shadowColor: "rgba(13, 110, 253, 0.08)",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 1,
-                  shadowRadius: 6,
-                  elevation: 2,
+                  boxShadow: '0px 2px 6px rgba(13, 110, 253, 0.08)',
                 }}
               >
                 <RefreshCw
@@ -326,11 +317,7 @@ export default function BleScanScreen() {
                 onPress={() => router.replace("/(tabs)" as any)}
                 className="px-4 py-1.5 rounded-full bg-white border border-slate-300/80 shadow-sm active:opacity-80"
                 style={{
-                  shadowColor: "rgba(13, 110, 253, 0.06)",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 1,
-                  shadowRadius: 6,
-                  elevation: 2,
+                  boxShadow: '0px 2px 6px rgba(13, 110, 253, 0.06)',
                 }}
               >
                 <Text className="text-xs font-bold text-slate-800">{t("scan.enterApp")}</Text>
@@ -406,6 +393,7 @@ export default function BleScanScreen() {
           )}
         </View>
         {/* END: AvailableDevicesSection */}
+        <View style={{ height: Math.max(insets.bottom, 24) }} />
       </ScrollView>
     </ScreenWrapper>
   );

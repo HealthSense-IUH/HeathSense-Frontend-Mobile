@@ -41,11 +41,7 @@ export function SummaryDonutChart({ total, stats, badgeLabel }: SummaryDonutChar
     <View
       className="bg-white rounded-3xl p-5 border border-slate-100 mx-5 mt-2"
       style={{
-        shadowColor: 'rgba(13, 110, 253, 0.05)',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 1,
-        shadowRadius: 20,
-        elevation: 2,
+        boxShadow: '0px 4px 20px rgba(13, 110, 253, 0.05)',
       }}
     >
       {/* Card Title */}

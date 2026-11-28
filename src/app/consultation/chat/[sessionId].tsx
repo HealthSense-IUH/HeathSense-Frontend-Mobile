@@ -47,8 +47,12 @@ export default function ChatScreen() {
 
   const chat = useConsultationChat(activeSessionId);
   const { session, messages, loadingSession, hasMore, loadingMore, sending, socketStatus, outsideSupportHours } = chat;
-  // Hồ sơ đo + thao tác gia hạn (phiên luồng gói cũ) dùng chung logic với tab Tư vấn
-  const logic = useConsultationsLogic();
+  // Hồ sơ đo + thao tác gia hạn (phiên luồng gói cũ): không autoLoad 6 API hàng đợi trong phòng chat
+  const logic = useConsultationsLogic({ autoLoad: false });
+  const handleOpenShareModal = () => {
+    setShareOpen(true);
+    void logic.loadHealthRecords();
+  };
 
   const isActive = session?.status === 'ACTIVE';
   const queueFlow = isQueueFlow(session?.flowType);
@@ -156,7 +160,7 @@ export default function ChatScreen() {
         </View>
         <View className="flex-row items-center" style={{ gap: 4 }}>
           {isActive ? (
-            <Pressable onPress={() => setShareOpen(true)} className="p-2 rounded-xl bg-muted active:opacity-70" accessibilityLabel={t('workspace.actions.shareRecord')}>
+            <Pressable onPress={handleOpenShareModal} className="p-2 rounded-xl bg-muted active:opacity-70" accessibilityLabel={t('workspace.actions.shareRecord')}>
               <Share2 size={18} color="#0D6EFD" />
             </Pressable>
           ) : null}

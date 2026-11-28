@@ -11,8 +11,6 @@ import {
   getExerciseIconComponent,
 } from './workoutThemeUtils';
 
-export { getExerciseCircleColor, getExerciseIconComponent };
-
 export const FavoriteWorkoutSection: React.FC = () => {
   const { t } = useTranslation('workout');
   const exercises = useWorkoutCatalogStore((state) => state.exercises);
@@ -41,11 +39,7 @@ export const FavoriteWorkoutSection: React.FC = () => {
     <View
       className="mb-5 rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm"
       style={{
-        shadowColor: 'rgba(15, 23, 42, 0.06)',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 1,
-        shadowRadius: 12,
-        elevation: 2,
+        boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.06)',
       }}
     >
       {/* Section Header */}

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Clock, Download, FileText, RefreshCw } from 'lucide-react-native';
+import { ArrowLeft, Clock, Download, FileText, RefreshCw, Share2 } from 'lucide-react-native';
 import { useHealthRecord } from '@/hooks/useHealthHistory';
 import { getRecordDownloadUrlApi } from '@/services/health-records';
 import { getPredictionMeta, HRV_TABLE_ROWS } from '@/constants/healthRecords';
@@ -46,6 +46,36 @@ export default function HealthRecordDetailScreen() {
       Alert.alert(t('common:error.title'), t('recordDetail.downloadUrlFailed'));
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleShareSummary = async () => {
+    if (!record) return;
+    const meta = getPredictionMeta(record.predictionLabel, record.status);
+    const features: HrvFeatures = record.hrvFeatures || {};
+    const probText =
+      record.confidence !== undefined && record.confidence !== null
+        ? `${(record.confidence * 100).toFixed(1)}%`
+        : '--';
+    const hrText = typeof features.HR_mean === 'number' ? `${formatHrvNumber(features.HR_mean, 0)} BPM` : '--';
+    const sdnnText = typeof features.SDNN === 'number' ? `${formatHrvNumber(features.SDNN, 1)} ms` : '--';
+    const rmssdText = typeof features.RMSSD === 'number' ? `${formatHrvNumber(features.RMSSD, 1)} ms` : '--';
+    const lfhfText = typeof features.LF_HF_Ratio === 'number' ? formatHrvNumber(features.LF_HF_Ratio, 2) : '--';
+
+    const message = [
+      t('recordDetail.shareTitle'),
+      t('recordDetail.measuredAt', { date: formatRecordDate(record.createdAt) }),
+      `${t('recordDetail.aiConclusion')} ${meta.label}`,
+      `${t('recordDetail.afibProbability')}: ${probText}`,
+      `${t('recordDetail.avgHeartRate')}: ${hrText} | SDNN: ${sdnnText} | RMSSD: ${rmssdText} | LF/HF: ${lfhfText}`,
+      '',
+      t('recordDetail.shareDisclaimer'),
+    ].join('\n');
+
+    try {
+      await Share.share({ message, title: t('recordDetail.shareTitle') });
+    } catch {
+      // user cancelled or OS share unavailable
     }
   };
 
@@ -166,21 +196,31 @@ export default function HealthRecordDetailScreen() {
           </View>
         </View>
 
-        {/* Chân trang: kích thước + tải CSV */}
-        <View className="flex-row items-center justify-between pt-3 border-t border-slate-200">
+        {/* Chân trang: kích thước + chia sẻ + tải CSV */}
+        <View className="flex-row items-center justify-between flex-wrap pt-3 border-t border-slate-200" style={{ gap: 8 }}>
           <View className="flex-row items-center" style={{ gap: 6 }}>
             <FileText size={13} color="#64748B" />
             <Text className="text-xs text-slate-500">{t('recordDetail.fileSize', { size: sizeKb ?? '--' })}</Text>
           </View>
-          <Pressable
-            onPress={handleDownload}
-            disabled={downloading}
-            className="flex-row items-center px-3 h-9 rounded-xl bg-white border border-slate-200 active:opacity-80"
-            style={{ gap: 6, opacity: downloading ? 0.6 : 1 }}
-          >
-            {downloading ? <ActivityIndicator size="small" color="#0D6EFD" /> : <Download size={14} color="#334155" />}
-            <Text className="text-xs font-semibold text-slate-700">{downloading ? t('recordDetail.downloading') : t('recordDetail.downloadCsv')}</Text>
-          </Pressable>
+          <View className="flex-row items-center" style={{ gap: 8 }}>
+            <Pressable
+              onPress={() => void handleShareSummary()}
+              className="flex-row items-center px-3 h-9 rounded-xl bg-primary/10 border border-primary/20 active:opacity-80"
+              style={{ gap: 6 }}
+            >
+              <Share2 size={14} color="#0D6EFD" />
+              <Text className="text-xs font-semibold text-primary">{t('recordDetail.shareReport')}</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleDownload}
+              disabled={downloading}
+              className="flex-row items-center px-3 h-9 rounded-xl bg-white border border-slate-200 active:opacity-80"
+              style={{ gap: 6, opacity: downloading ? 0.6 : 1 }}
+            >
+              {downloading ? <ActivityIndicator size="small" color="#0D6EFD" /> : <Download size={14} color="#334155" />}
+              <Text className="text-xs font-semibold text-slate-700">{downloading ? t('recordDetail.downloading') : t('recordDetail.downloadCsv')}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     );
@@ -214,10 +254,18 @@ export default function HealthRecordDetailScreen() {
 
         <ScrollView
           className="flex-1 px-5"
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 24) + 8 }}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isFetching && !isLoading}
+              onRefresh={() => void refetch()}
+              tintColor="#0D6EFD"
+              colors={['#0D6EFD']}
+            />
+          }
         >
           {renderBody()}
+          <View style={{ height: Math.max(insets.bottom, 24) + 8 }} />
         </ScrollView>
       </SafeAreaView>
     </View>

@@ -258,11 +258,7 @@ export default function AFibAnalysisDetailsScreen() {
         <View
           className="bg-white rounded-3xl p-5 border border-slate-100 mx-5 mt-2"
           style={{
-            shadowColor: 'rgba(13, 110, 253, 0.05)',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 1,
-            shadowRadius: 20,
-            elevation: 2,
+            boxShadow: '0px 4px 20px rgba(13, 110, 253, 0.05)',
           }}
         >
           <View
@@ -316,11 +312,7 @@ export default function AFibAnalysisDetailsScreen() {
             onPress={() => router.push('/afib-measure' as any)}
             className="w-full py-3.5 px-4 bg-medical-500 active:bg-medical-600 rounded-2xl flex-row items-center justify-center active:opacity-80"
             style={{
-              shadowColor: 'rgba(13, 110, 253, 0.35)',
-              shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: 1,
-              shadowRadius: 16,
-              elevation: 5,
+              boxShadow: '0px 6px 16px rgba(13, 110, 253, 0.35)',
             }}
           >
             <Plus color="#FFFFFF" size={20} strokeWidth={2.5} />
@@ -345,11 +337,7 @@ export default function AFibAnalysisDetailsScreen() {
             onPress={() => router.back()}
             className="w-10 h-10 rounded-full bg-white items-center justify-center border border-slate-100 active:opacity-80"
             style={{
-              shadowColor: 'rgba(13, 110, 253, 0.06)',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 1,
-              shadowRadius: 12,
-              elevation: 2,
+              boxShadow: '0px 4px 12px rgba(13, 110, 253, 0.06)',
             }}
             aria-label={t('common:actions.back')}
           >
@@ -369,7 +357,6 @@ export default function AFibAnalysisDetailsScreen() {
         {/* BEGIN: MainContentScrollArea */}
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 24) }}
           showsVerticalScrollIndicator={false}
         >
           {/* TimeSegmentedControl */}
@@ -385,6 +372,7 @@ export default function AFibAnalysisDetailsScreen() {
           />
 
           {renderContent()}
+          <View style={{ height: Math.max(insets.bottom, 24) }} />
         </ScrollView>
         {/* END: MainContentScrollArea */}
       </SafeAreaView>

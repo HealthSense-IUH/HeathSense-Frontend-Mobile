@@ -311,7 +311,10 @@
     "downloadUrlNotFound": "Download link for the file was not found.",
     "downloadUrlFailed": "Unable to get the file download link.",
     "downloading": "Downloading...",
-    "downloadCsv": "Download original CSV"
+    "downloadCsv": "Download original CSV",
+    "shareReport": "Share result",
+    "shareTitle": "AFib Screening Summary – HealthSense",
+    "shareDisclaimer": "AI screening results are for reference only and do not replace an ECG or a physician's diagnosis."
   },
   "measurementVisuals": {
     "sqi": {
