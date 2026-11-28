@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle, RefreshCw, X } from 'lucide-react-native';
+import { AlertCircle, CheckCircle, X } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { useConsultationsLogic, hasActiveQueue } from '@/hooks/useConsultationsLogic';
 import { MemberQueuePanel } from '@/components/features/consultation/MemberQueuePanel';
@@ -91,19 +91,8 @@ export default function ConsultationScreen() {
   return (
     <ScreenWrapper
       title={t('page.title')}
-      description={t('page.description')}
       withBottomNav
-      headerRight={
-        <Pressable
-          onPress={() => void loadData()}
-          disabled={loading}
-          className="h-10 w-10 rounded-full bg-white border border-slate-200/80 items-center justify-center active:opacity-80"
-          aria-label={t('common:actions.refresh')}
-        >
-          {loading ? <ActivityIndicator size="small" color="#0D6EFD" /> : <RefreshCw size={18} color="#64748B" />}
-        </Pressable>
-      }
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadData()} colors={['#0057cd']} />}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadData()} colors={['#1877D2']} />}
     >
       <View className="px-5 mt-2 flex-1">
         <View className="mb-4">

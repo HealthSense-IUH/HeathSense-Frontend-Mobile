@@ -142,13 +142,6 @@ export function getPredictionMeta(label?: string | null, status?: string | null)
   return label ? { ...UNKNOWN_META, label } : UNKNOWN_META;
 }
 
-export const PREDICTION_LEGEND: PredictionMeta[] = [
-  PREDICTION_LABEL_CONFIG.NORMAL,
-  PREDICTION_LABEL_CONFIG.UNCERTAIN,
-  PREDICTION_LABEL_CONFIG.AFIB_SUSPECTED,
-  PREDICTION_LABEL_CONFIG.AFIB,
-];
-
 /** Bảng chỉ số HRV ở màn chi tiết: tên, số lẻ, đơn vị, dải tham chiếu, ý nghĩa (giống web). */
 export interface HrvTableRow {
   key: string;
