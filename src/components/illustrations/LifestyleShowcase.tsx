@@ -152,7 +152,7 @@ export function LifestyleStripBanner({
           <Text className="text-sm font-extrabold text-[#132A42] leading-5" numberOfLines={2}>
             {title}
           </Text>
-          <Text className="text-[11px] text-[#4B6175] leading-4" numberOfLines={3}>
+          <Text className="text-[11px] text-[#4B6175] leading-4" numberOfLines={1}>
             {description}
           </Text>
         </View>
@@ -332,7 +332,7 @@ export function LifestyleNavCard({
   art: LifestyleArtKey;
   badge: string;
   title: string;
-  description: string;
+  description?: string;
   cta: string;
   tone?: LifestyleTone;
   onPress: () => void;
@@ -375,12 +375,14 @@ export function LifestyleNavCard({
               {badge}
             </Text>
           </View>
-          <Text className="text-xs font-extrabold text-[#132A42] leading-4" numberOfLines={2}>
+          <Text className="text-[13px] font-extrabold text-[#132A42] leading-4" numberOfLines={2}>
             {title}
           </Text>
-          <Text className="text-[11px] text-[#5B7083] leading-4" numberOfLines={2}>
-            {description}
-          </Text>
+          {description ? (
+            <Text className="text-[11px] text-[#5B7083] leading-4" numberOfLines={1}>
+              {description}
+            </Text>
+          ) : null}
         </View>
         <View className="flex-row items-center pt-1" style={{ gap: 3 }}>
           <Text className="text-[11px] font-bold" style={{ color: palette.cta }} numberOfLines={1}>
@@ -465,7 +467,7 @@ export function MemberGreetingHero({
               {greetingText},{' '}
               <Text style={{ color: accentColor }}>{displayName}</Text>
             </Text>
-            <Text className="text-[11.5px] text-[#4C6378] leading-4" numberOfLines={2}>
+            <Text className="text-[11.5px] text-[#4C6378] leading-4" numberOfLines={1}>
               {subtext}
             </Text>
           </View>
@@ -551,7 +553,7 @@ export function AuthWelcomeBanner({
           <Text className="text-sm font-extrabold text-[#132A42] leading-5" numberOfLines={2}>
             {title}
           </Text>
-          <Text className="text-[11px] text-[#4B6175] leading-4" numberOfLines={2}>
+          <Text className="text-[11px] text-[#4B6175] leading-4" numberOfLines={1}>
             {description}
           </Text>
         </View>

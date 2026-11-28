@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ActivityIndicator, InteractionManager, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -29,10 +30,9 @@ import { AFibScreeningCard } from '@/components/features/health/AFibScreeningCar
 import { PredictionBadge } from '@/components/features/health/PredictionBadge';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { THEME } from '@/constants/theme';
-import { getLocalDateStr, useWorkoutCatalogStore } from '@/services/workout/workoutCatalogStore';
+import { useWorkoutCatalogStore } from '@/services/workout/workoutCatalogStore';
 import { stepTrackingService } from '@/services/workout/stepTrackingService';
 import { useMyRecords } from '@/hooks/useHealthHistory';
-import { useHealthStatistics } from '@/hooks/useHealthStatistics';
 import { prefetchConsultationData } from '@/hooks/useConsultationsLogic';
 import { getHealthStatisticsApi, getMyRecordsApi } from '@/services/health-records';
 import { nutritionApi } from '@/services/nutrition.service';
@@ -48,64 +48,82 @@ function greetingByHour(hour: number, t: TFunction<'health'>): { text: string; s
   return { text: t(`greeting.${slot}.text`), sub: t(`greeting.${slot}.subtext`) };
 }
 
-const cardShadow = { boxShadow: '0 4px 14px rgba(19, 42, 66, 0.05)' };
-
-/** Thời điểm của số liệu trên thẻ: trực tiếp từ thiết bị / cộng dồn hôm nay / lần đo gần nhất. */
-type StatScope = 'live' | 'today' | 'latest';
-const SCOPE_STYLE: Record<StatScope, { bg: string; text: string }> = {
-  live: { bg: '#E2F8EE', text: '#0F7A5B' },
-  today: { bg: '#E6F3FE', text: '#145EA8' },
-  latest: { bg: '#F2F6F4', text: '#52697D' },
-};
+const cardShadow = { boxShadow: '0 4px 14px rgba(19, 42, 66, 0.06)' };
 
 function StatCard({
   label,
   icon,
-  iconBg,
-  borderColor = '#E0ECE8',
-  scope,
+  bgColors,
+  borderColor,
+  labelColor,
   value,
   unit,
-  hint,
+  progress,
+  progressColor,
   onPress,
   children,
 }: {
   label: string;
   icon: React.ReactNode;
-  iconBg: string;
-  borderColor?: string;
-  scope: StatScope;
+  bgColors: [string, string];
+  borderColor: string;
+  labelColor: string;
   value?: string;
   unit?: string;
-  hint?: string;
+  progress?: number;
+  progressColor?: string;
   onPress?: () => void;
   children?: React.ReactNode;
 }) {
-  const { t } = useTranslation('health');
-  const chip = SCOPE_STYLE[scope];
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      className="w-[48%] mb-3 rounded-3xl bg-white/95 border p-3.5 active:opacity-80"
+      className="w-[48%] mb-3 rounded-3xl overflow-hidden border active:opacity-85"
       style={{ borderColor, ...cardShadow }}
     >
-      <View className="flex-row items-center justify-between mb-2.5">
-        <View className="h-8 w-8 rounded-xl items-center justify-center" style={{ backgroundColor: iconBg }}>
-          {icon}
+      <LinearGradient
+        colors={bgColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        className="p-3.5"
+      >
+        <View className="flex-row items-center" style={{ gap: 8 }}>
+          <View className="h-8 w-8 rounded-xl bg-white/95 items-center justify-center">
+            {icon}
+          </View>
+          <Text
+            className="text-[12px] font-bold flex-1"
+            style={{ color: labelColor }}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
         </View>
-        <View className="px-2 py-0.5 rounded-full" style={{ backgroundColor: chip.bg }}>
-          <Text className="text-[10px] font-semibold" style={{ color: chip.text }}>{t(`home.overview.scope.${scope}`)}</Text>
+
+        <View className="mt-2.5">
+          {children ?? (
+            <Text className="text-2xl font-extrabold text-[#132A42] tracking-tight" numberOfLines={1}>
+              {value}
+              {unit ? (
+                <Text className="text-xs font-semibold" style={{ color: labelColor }}>
+                  {' '}
+                  {unit}
+                </Text>
+              ) : null}
+            </Text>
+          )}
         </View>
-      </View>
-      <Text className="text-[11px] font-semibold text-slate-500" numberOfLines={1}>{label}</Text>
-      {children ?? (
-        <Text className="text-2xl font-bold text-slate-900 mt-0.5" numberOfLines={1}>
-          {value}
-          {unit ? <Text className="text-xs font-normal text-slate-500"> {unit}</Text> : null}
-        </Text>
-      )}
-      {hint ? <Text className="text-[11px] text-slate-500 mt-1" numberOfLines={1}>{hint}</Text> : null}
+
+        {typeof progress === 'number' && progressColor ? (
+          <View className="mt-2 h-1.5 rounded-full bg-white/80 overflow-hidden">
+            <View
+              className="h-full rounded-full"
+              style={{ width: `${Math.max(4, Math.min(100, progress))}%`, backgroundColor: progressColor }}
+            />
+          </View>
+        ) : null}
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -123,8 +141,8 @@ export default function HomeScreen() {
   const emergencyActive = useBleStore((state) => state.emergencyActive);
   const emergencyType = useBleStore((state) => state.emergencyType);
   const emergencyCountdownSeconds = useBleStore((state) => state.emergencyCountdownSeconds);
-  // Bước / calo hôm nay = tổng các buổi tập hôm nay (đồng hồ chỉ đếm bước khi đang tập); đọc sessions để tự cập nhật
-  const sessions = useWorkoutCatalogStore((state) => state.sessions);
+  // Bước / calo hôm nay = tổng các buổi tập hôm nay (đồng hồ chỉ đếm bước khi đang tập); đăng ký sessions để tự cập nhật
+  useWorkoutCatalogStore((state) => state.sessions);
   const todayStats = useWorkoutCatalogStore.getState().getTodayStats();
 
   const [dailySteps, setDailySteps] = useState<number>(() =>
@@ -197,18 +215,11 @@ export default function HomeScreen() {
     });
     return () => task.cancel();
   }, [statsDate]);
-  const todayKey = getLocalDateStr(statsDate);
-  const todaySessionCount = sessions.filter((s) => getLocalDateStr(s.startedAt) === todayKey).length;
-  const { data: stats } = useHealthStatistics('YEAR', statsDate);
   const recentRecords = recentPage?.content ?? [];
   const latest = recentRecords[0] ?? null;
   const latestMeta = latest ? getPredictionMeta(latest.predictionLabel, latest.status) : null;
   const latestHr = latest?.hrvFeatures?.HR_mean ? Math.round(Number(latest.hrvFeatures.HR_mean)) : null;
   const latestRmssd = latest?.hrvFeatures?.RMSSD ? Number(latest.hrvFeatures.RMSSD) : null;
-  const latestSdnn = latest?.hrvFeatures?.SDNN ? Number(latest.hrvFeatures.SDNN) : null;
-  const totalNormal = stats?.totalNormal || 0;
-  const totalWarning = (stats?.totalAfibRisk || 0) + (stats?.totalAfibSuspected || 0);
-  const totalScreenings = totalNormal + totalWarning + (stats?.totalUncertain || 0);
 
   const isConnected = Boolean(connectedDevice);
   const liveHr = isConnected && currentBPM > 0 ? currentBPM : null;
@@ -288,12 +299,11 @@ export default function HomeScreen() {
           subtext={greeting.sub}
         />
 
-        {/* Tổng quan sức khỏe: 6 thẻ đồng bộ tông màu tranh minh họa */}
+        {/* Tổng quan sức khỏe: 6 thẻ màu pastel gọn nhẹ đồng bộ tranh minh họa */}
         <View className="mb-3 flex-row items-center justify-between" style={{ gap: 8 }}>
-          <View className="flex-1">
-            <Text className="text-lg font-extrabold text-[#132A42] tracking-tight">{t('home.overview.title')}</Text>
-            <Text className="text-xs text-[#52697D]">{t('home.overview.description')}</Text>
-          </View>
+          <Text className="text-lg font-extrabold text-[#132A42] tracking-tight flex-1" numberOfLines={1}>
+            {t('home.overview.title')}
+          </Text>
           <Pressable
             onPress={() => router.push('/afib-analysis-details' as any)}
             className="flex-row items-center px-3 py-1.5 rounded-full bg-[#E6F3FE] border border-[#B7DAFB] active:opacity-80"
@@ -308,37 +318,21 @@ export default function HomeScreen() {
           <StatCard
             label={t('home.overview.heartRate.title')}
             icon={<HeartPulse size={16} color="#F26B5B" />}
-            iconBg="#FFF1EE"
-            borderColor="#FFD5CE"
-            scope={liveHr ? 'live' : 'latest'}
+            bgColors={['#FFE6E1', '#FFF3F0']}
+            borderColor="#FFC4B8"
+            labelColor="#B83B2E"
             value={liveHr ? String(liveHr) : latestHr ? String(latestHr) : '--'}
             unit={t('common:units.bpm')}
-            hint={
-              liveHr
-                ? t('home.overview.heartRate.latestHint', { value: latestHr ? `${latestHr} ${t('common:units.bpm')}` : '--' })
-                : latest
-                ? formatRecordDate(latest.createdAt)
-                : loadingRecent
-                ? t('common:state.loading')
-                : t('common:state.noData')
-            }
             onPress={latest ? () => router.push(`/health-record/${latest.id}` as any) : undefined}
           />
           <StatCard
             label={t('home.overview.spo2.title')}
             icon={<Droplets size={16} color="#1CA3C8" />}
-            iconBg="#E7F8FD"
-            borderColor="#BCEAF7"
-            scope="live"
+            bgColors={['#DCF4FC', '#EEF9FE']}
+            borderColor="#A9DFF2"
+            labelColor="#0E6F8A"
             value={liveSpo2 ? String(liveSpo2) : '--'}
             unit={t('common:units.percent')}
-            hint={
-              !isConnected
-                ? t('home.overview.noDevice')
-                : liveSpo2
-                ? liveSpo2 >= 95 ? t('home.overview.spo2.normal') : t('home.overview.spo2.low')
-                : t('home.overview.waitingSignal')
-            }
             onPress={
               isConnected
                 ? () => router.push({ pathname: '/afib-measure', params: { mode: 'spot_check' } } as any)
@@ -348,54 +342,52 @@ export default function HomeScreen() {
           <StatCard
             label={t('home.overview.afib.title')}
             icon={<Activity size={16} color="#1877D2" />}
-            iconBg="#E8F4FE"
-            borderColor="#C4E0FB"
-            scope="latest"
-            hint={totalScreenings > 0 ? t('home.overview.afib.screenings', { total: totalScreenings, normal: totalNormal }) : t('home.overview.afib.noScreenings')}
+            bgColors={['#DFEEFF', '#EFF6FF']}
+            borderColor="#B3D3FA"
+            labelColor="#1659A8"
             onPress={() => router.push('/(tabs)/history' as any)}
           >
             {latestMeta ? (
-              <View className="flex-row items-center mt-1.5" style={{ gap: 6 }}>
+              <View className="flex-row items-center flex-wrap" style={{ gap: 6 }}>
                 <PredictionBadge meta={latestMeta} size="sm" />
                 {latest?.confidence !== null && latest?.confidence !== undefined ? (
-                  <Text className="text-sm font-bold text-slate-900">{(latest.confidence * 100).toFixed(1)}%</Text>
+                  <Text className="text-sm font-extrabold text-[#132A42]">{(latest.confidence * 100).toFixed(1)}%</Text>
                 ) : null}
               </View>
             ) : (
-              <Text className="text-sm font-semibold text-slate-400 mt-1.5">{t('home.overview.afib.noAssessment')}</Text>
+              <Text className="text-sm font-bold text-[#1659A8]/70">--</Text>
             )}
           </StatCard>
           <StatCard
             label={t('home.overview.hrv.title')}
             icon={<Waves size={16} color="#8B74E8" />}
-            iconBg="#F3F0FF"
-            borderColor="#DCD3FC"
-            scope="latest"
+            bgColors={['#ECE6FF', '#F6F3FF']}
+            borderColor="#D1C2FB"
+            labelColor="#5E43C2"
             value={latestRmssd ? formatHrvNumber(latestRmssd, 1) : '--'}
-            unit={t('home.overview.hrv.unit')}
-            hint={t('home.overview.hrv.sdnn', { value: latestSdnn ? formatHrvNumber(latestSdnn, 1) : '--' })}
+            unit={t('common:units.ms')}
             onPress={latest ? () => router.push(`/health-record/${latest.id}` as any) : undefined}
           />
           <StatCard
             label={t('home.overview.steps.title')}
             icon={<Footprints size={16} color="#16A37A" />}
-            iconBg="#E6FAF2"
-            borderColor="#BBEBD6"
-            scope="today"
+            bgColors={['#DDF7EB', '#EEFBF5']}
+            borderColor="#A5E4C8"
+            labelColor="#0D7556"
             value={dailySteps.toLocaleString(locale)}
             unit={t('common:units.steps')}
-            hint={t('home.overview.steps.goal', { goal: stepGoal.toLocaleString(locale), percent: stepPercent })}
+            progress={stepPercent}
+            progressColor="#16A37A"
             onPress={() => router.push('/workout/steps' as any)}
           />
           <StatCard
             label={t('home.overview.calories.title')}
             icon={<Flame size={16} color="#E68A1E" />}
-            iconBg="#FFF7E4"
-            borderColor="#FCE0A6"
-            scope="today"
+            bgColors={['#FFEFC9', '#FFF8E6']}
+            borderColor="#F8D283"
+            labelColor="#A85A0B"
             value={todayStats.caloriesBurned.toLocaleString(locale)}
             unit={t('common:units.kcal')}
-            hint={todaySessionCount > 0 ? t('home.overview.calories.sessions', { count: todaySessionCount }) : t('home.overview.calories.noSessions')}
             onPress={() => router.push('/workout' as any)}
           />
         </View>
@@ -408,7 +400,6 @@ export default function HomeScreen() {
             tone="success"
             badge={t('common:lifestyle.cards.nutrition.badge')}
             title={t('common:lifestyle.cards.nutrition.title')}
-            description={t('common:lifestyle.cards.nutrition.description')}
             cta={t('common:lifestyle.cards.nutrition.cta')}
             onPress={() => router.push('/nutrition' as any)}
           />
@@ -417,7 +408,6 @@ export default function HomeScreen() {
             tone="cyan"
             badge={t('common:lifestyle.cards.workout.badge')}
             title={t('common:lifestyle.cards.workout.title')}
-            description={t('common:lifestyle.cards.workout.description')}
             cta={t('common:lifestyle.cards.workout.cta')}
             onPress={() => router.push('/workout' as any)}
           />
@@ -426,7 +416,6 @@ export default function HomeScreen() {
             tone="lavender"
             badge={t('common:lifestyle.cards.care.badge')}
             title={t('common:lifestyle.cards.care.title')}
-            description={t('common:lifestyle.cards.care.description')}
             cta={t('common:lifestyle.cards.care.cta')}
             onPress={() => router.push('/(tabs)/consultation' as any)}
           />
@@ -435,7 +424,6 @@ export default function HomeScreen() {
             tone="warning"
             badge={t('common:lifestyle.cards.reports.badge')}
             title={t('common:lifestyle.cards.reports.title')}
-            description={t('common:lifestyle.cards.reports.description')}
             cta={t('common:lifestyle.cards.reports.cta')}
             onPress={() => router.push('/reports' as any)}
           />
@@ -464,10 +452,7 @@ export default function HomeScreen() {
         ) : (
           <View className="mt-2 rounded-3xl bg-white/95 border border-[#DEEDE8] overflow-hidden" style={cardShadow}>
             <View className="flex-row items-center justify-between px-4 py-3.5 border-b border-[#EDF5F1]">
-              <View className="flex-1">
-                <Text className="text-base font-extrabold text-[#132A42]">{t('memberDashboard.recent.title')}</Text>
-                <Text className="text-xs text-[#52697D] mt-0.5">{t('memberDashboard.recent.description')}</Text>
-              </View>
+              <Text className="text-base font-extrabold text-[#132A42] flex-1">{t('memberDashboard.recent.title')}</Text>
               <Pressable onPress={() => router.push('/(tabs)/history' as any)} className="flex-row items-center active:opacity-70" style={{ gap: 2 }}>
                 <Text className="text-xs font-bold" style={{ color: THEME.colors.primary }}>{t('common:actions.viewAll')}</Text>
                 <ChevronRight size={14} color={THEME.colors.primary} />
