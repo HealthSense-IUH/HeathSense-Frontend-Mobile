@@ -249,7 +249,6 @@ export default function NutritionScreen() {
   return (
     <ScreenWrapper
       title={t('home.title')}
-      description={t('home.description')}
       headerLeft={
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))} className="h-10 w-10 items-center justify-center bg-muted rounded-full active:opacity-70" aria-label={t('common:actions.back')}>
           <ChevronLeft size={24} color="#0F172A" />
@@ -259,7 +258,7 @@ export default function NutritionScreen() {
       <View className="px-5 pb-10 mt-2" style={{ gap: 16 }}>
         <LifestyleStripBanner
           art="familyMeal"
-          tone="success"
+          tone="warning"
           eyebrow={t('common:lifestyle.banners.nutrition.eyebrow')}
           title={t('common:lifestyle.banners.nutrition.title')}
           description={t('common:lifestyle.banners.nutrition.description')}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react-native';
 import type { ConsultationRequestItem, CurrentQueueStateResponse } from '@/types/consultation';
 import { getCreditDisplay, getCreditReservationStatusConfig } from '@/constants/credits';
+import { IllustratedEmptyState } from '@/components/illustrations/LifestyleShowcase';
 import { currentIntlLocale } from '@/i18n';
 import { formatShortDate } from '@/utils/formatters';
 
@@ -360,16 +361,14 @@ export function MemberQueuePanel({
 
   // 5. Chưa có yêu cầu nào
   return (
-    <View className="rounded-2xl border border-dashed border-border bg-card p-6 items-center" style={{ gap: 12 }}>
-      <View className="h-14 w-14 rounded-2xl bg-primary/10 items-center justify-center">
-        <Stethoscope size={28} color="#0D6EFD" />
-      </View>
-      <Text className="text-base font-bold text-foreground text-center">{t('queuePanel.empty.title')}</Text>
-      <Text className="text-xs text-muted-foreground text-center leading-5">{t('queuePanel.empty.description')}</Text>
-      <Pressable onPress={onRegisterNew} className="h-12 px-6 rounded-xl bg-primary items-center justify-center active:opacity-90 mt-1">
-        <Text className="text-white font-bold text-sm">{t('queuePanel.empty.register')}</Text>
-      </Pressable>
-    </View>
+    <IllustratedEmptyState
+      art="grandparentsGrandkids"
+      tone="primary"
+      title={t('queuePanel.empty.title')}
+      description={t('queuePanel.empty.description')}
+      ctaLabel={t('queuePanel.empty.register')}
+      onPressCta={onRegisterNew}
+    />
   );
 }
 

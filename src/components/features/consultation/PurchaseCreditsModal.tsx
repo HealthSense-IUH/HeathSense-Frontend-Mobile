@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertCircle, CheckCircle2, Clock, Coins, CreditCard, RefreshCw, ShieldCheck, X } from 'lucide-react-native';
 import { formatCreditQuantity, getCreditOrderStatusConfig, getCreditPaymentProviderLabel } from '@/constants/credits';
 import { formatVND } from '@/utils/formatters';
@@ -46,6 +47,7 @@ function Notice({ icon, title, text, tone }: { icon: React.ReactNode; title: str
 /** Hộp xác nhận mua gói lượt (giống web PurchaseDialog): xác nhận → kết quả (thành công / chờ PayOS). */
 export function PurchaseCreditsModal({ visible, purchase, onClose, onPurchased, onViewOrder }: PurchaseCreditsModalProps) {
   const { t } = useTranslation('credits');
+  const insets = useSafeAreaInsets();
   const { selectedPackage, idempotencyKey, isSubmitting, isFeatureDisabled, lastError, hasPendingRetry, successResult, pendingOrder } = purchase;
   if (!selectedPackage) return null;
 
@@ -240,7 +242,10 @@ export function PurchaseCreditsModal({ visible, purchase, onClose, onPurchased, 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
       <View className="flex-1 justify-end bg-black/60">
-        <View className="bg-background rounded-t-3xl max-h-[90%] px-5 pt-4 pb-6">
+        <View
+          className="bg-background rounded-t-3xl max-h-[90%] px-5 pt-4"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+        >
           <View className="flex-row justify-end mb-1">
             <Pressable
               onPress={handleClose}

@@ -185,8 +185,9 @@ export function ScreenWrapper({
         {scrollable ? (
           <Animated.ScrollView
             contentContainerStyle={[
-              // Thanh tab cao thêm insets.bottom (CustomTabBar) nên nội dung cũng chừa thêm phần đó
-              { flexGrow: 1, paddingBottom: withBottomNav ? 120 + insets.bottom : 60 },
+              // Thanh tab cao thêm insets.bottom (CustomTabBar) nên nội dung cũng chừa thêm phần đó;
+              // màn hình con (không có bottom nav) cũng chừa insets.bottom để không bị nút Home / thanh điều hướng đè
+              { flexGrow: 1, paddingBottom: withBottomNav ? 120 + insets.bottom : 48 + insets.bottom },
               { paddingTop: stickyHeader ? (HEADER_BASE_HEIGHT + stickyHeaderHeight - insets.top) : (HEADER_BASE_HEIGHT - insets.top) },
               contentContainerStyle,
             ]}
@@ -204,7 +205,7 @@ export function ScreenWrapper({
             {children}
           </Animated.ScrollView>
         ) : (
-          <View style={[{ flex: 1 }, contentContainerStyle]}>
+          <View style={[{ flex: 1, paddingBottom: withBottomNav ? 0 : insets.bottom }, contentContainerStyle]}>
             {children}
           </View>
         )}

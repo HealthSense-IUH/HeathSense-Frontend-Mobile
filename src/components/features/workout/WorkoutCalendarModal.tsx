@@ -8,6 +8,7 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { getMonthLong, getWeekdayAbbr } from '@/services/workout/workoutI18n';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface WorkoutCalendarModalProps {
   visible: boolean;
@@ -25,6 +26,7 @@ export function WorkoutCalendarModal({
   workoutDates = new Set(),
 }: WorkoutCalendarModalProps) {
   const { t } = useTranslation('workout');
+  const insets = useSafeAreaInsets();
   // Calendar viewing year & month
   const [viewingYear, setViewingYear] = useState(selectedDate.getFullYear());
   const [viewingMonth, setViewingMonth] = useState(selectedDate.getMonth()); // 0-indexed
@@ -149,8 +151,9 @@ export function WorkoutCalendarModal({
         {/* Prevent taps inside modal from dismissing */}
         <Pressable
           onPress={(e) => e.stopPropagation()}
-          className="bg-white rounded-t-[32px] px-6 pt-5 pb-8 shadow-2xl"
+          className="bg-white rounded-t-[32px] px-6 pt-5 shadow-2xl"
           style={{
+            paddingBottom: Math.max(insets.bottom, 16) + 16,
             boxShadow: '0px -4px 16px rgba(0, 0, 0, 0.15)',
           }}
         >

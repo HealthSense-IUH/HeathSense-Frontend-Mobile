@@ -6,28 +6,28 @@
 /* Clinical Clarity & Modern Pulse - Design System Tokens */
 @layer theme {
   :root {
-    --primary: 13 110 253;              /* #0D6EFD Medical Trust Blue */
+    --primary: 24 119 210;              /* #1877D2 Illustration Sky-Doctor Blue */
     --primary-foreground: 255 255 255;
     --card: 255 255 255;                 /* #FFFFFF Pure White */
-    --secondary: 6 182 212;             /* #06B6D4 Clinical Cyan */
+    --secondary: 28 163 200;            /* #1CA3C8 Illustration Teal-Cyan */
     --secondary-foreground: 255 255 255;
-    --background: 248 249 255;          /* #F8F9FF Arctic Ice Canvas */
+    --background: 245 251 248;          /* #F5FBF8 Warm Mint-Ivory Canvas */
     --popover: 255 255 255;
-    --popover-foreground: 11 28 48;     /* #0B1C30 Slate Dark */
-    --muted: 226 232 240;               /* #E2E8F0 Slate 200 */
-    --muted-foreground: 100 116 139;    /* #64748B Slate 500 */
-    --destructive: 239 68 68;           /* #EF4444 Coral AFib Alert */
-    --foreground: 11 28 48;             /* #0B1C30 Slate Dark */
-    --border: 226 232 240;              /* #E2E8F0 Slate 200 */
-    --input: 226 232 240;
-    --ring: 13 110 253;                 /* #0D6EFD */
-    --accent: 16 185 129;               /* #10B981 Normal Flora */
+    --popover-foreground: 19 42 66;     /* #132A42 Warm Deep Navy */
+    --muted: 226 240 235;               /* #E2F0EB Soft Mint-Mist */
+    --muted-foreground: 96 116 135;     /* #607487 Muted Slate */
+    --destructive: 229 77 88;           /* #E54D58 Warm Coral Alert */
+    --foreground: 19 42 66;             /* #132A42 Warm Deep Navy */
+    --border: 222 237 232;              /* #DEEDE8 Soft Mint Border */
+    --input: 222 237 232;
+    --ring: 24 119 210;                 /* #1877D2 */
+    --accent: 22 163 122;               /* #16A37A Illustration Mint Leaf */
     --accent-foreground: 255 255 255;
 
-    --status-normal: 16 185 129;        /* #10B981 Normal / Sinus Rhythm */
+    --status-normal: 22 163 122;        /* #16A37A Normal / Sinus Rhythm */
     --status-uncertain: 100 116 139;    /* #64748B Uncertain / Muted */
-    --status-afib-suspected: 245 158 11;/* #F59E0B Amber Warning */
-    --status-afib: 239 68 68;           /* #EF4444 Coral AFib Alert */
+    --status-afib-suspected: 245 176 65;/* #F5B041 Sunlit Marigold Warning */
+    --status-afib: 242 107 91;          /* #F26B5B Coral AFib Alert */
   }
 }
 

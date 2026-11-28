@@ -34,8 +34,8 @@ export default function SettingsScreen() {
       <View className="px-5 mt-4">
         <View className="mb-5">
           <LifestyleStripBanner
-            art="familyPark"
-            tone="primary"
+            art="babyParentsLove"
+            tone="lavender"
             eyebrow={t('common:lifestyle.banners.settings.eyebrow')}
             title={t('common:lifestyle.banners.settings.title')}
             description={t('common:lifestyle.banners.settings.description')}

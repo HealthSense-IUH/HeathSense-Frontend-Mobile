@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { safeRouter } from '@/utils/safeNavigation';
 import {
   ArrowLeft,
   History,
   MoreVertical,
-  Award,
   ChevronRight,
 } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
-import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
+import { IllustratedMiniBanner, LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import { FavoriteWorkoutSection } from '@/components/features/workout/FavoriteWorkoutSection';
 import { WeeklyWorkoutCard } from '@/components/features/workout/WeeklyWorkoutCard';
 import { useWorkoutCatalogStore } from '@/services/workout/workoutCatalogStore';
@@ -85,7 +84,6 @@ export default function WorkoutHubScreen() {
     <ScreenWrapper
       title={t('hub.title')}
       statusBarStyle="dark"
-      className="bg-slate-50"
       headerLeft={
         <Pressable
           onPress={() => safeRouter.back()}
@@ -114,7 +112,7 @@ export default function WorkoutHubScreen() {
         </View>
       }
     >
-      <ScrollView className="flex-1 px-4 pt-2 bg-slate-50" showsVerticalScrollIndicator={false}>
+      <View className="px-4 pt-2">
         {/* TOP FITNESS LIFESTYLE BANNER (đồng bộ hệ sinh thái minh hoạ Web) */}
         <View className="mb-5">
           <LifestyleStripBanner
@@ -129,20 +127,20 @@ export default function WorkoutHubScreen() {
         {/* SECTION 1: BƯỚC (Weekly Step Progress Card - Light Theme) */}
         <Pressable
           onPress={() => safeRouter.navigate('/workout/steps')}
-          className="mb-5 rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm active:opacity-90"
+          className="mb-5 rounded-3xl bg-white border border-[#D4EFE3] p-5 shadow-sm active:opacity-90"
           style={{
-            boxShadow: '0px 4px 10px rgba(15, 23, 42, 0.05)',
+            boxShadow: '0px 4px 10px rgba(22, 163, 122, 0.06)',
           }}
         >
           <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-sm font-bold text-slate-800">{t('hub.steps')}</Text>
+            <Text className="text-sm font-bold text-[#132A42]">{t('hub.steps')}</Text>
             <ChevronRight size={18} color="#94A3B8" />
           </View>
 
           <View className="flex-row items-end justify-between">
             {/* Step Count Number */}
             <View>
-              <Text className="text-4xl font-extrabold text-slate-900 tracking-tight">
+              <Text className="text-4xl font-extrabold text-[#132A42] tracking-tight">
                 {dailySteps.toLocaleString(currentIntlLocale())}
               </Text>
               <Text className="text-xs text-slate-500 mt-1 font-medium">
@@ -159,7 +157,7 @@ export default function WorkoutHubScreen() {
                     isToday: d.dateStr === todayStr,
                     steps: 0,
                   }))
-              ).map((item, idx) => {
+              ).map((item) => {
                 const isToday = item.isToday;
                 const barHeight =
                   item.steps > 0
@@ -171,14 +169,14 @@ export default function WorkoutHubScreen() {
                     {/* Vertical Bar */}
                     <View
                       className={`w-3.5 rounded-full ${
-                        isToday ? 'bg-emerald-500' : 'bg-emerald-200'
+                        isToday ? 'bg-[#16A37A]' : 'bg-[#BCECD8]'
                       }`}
                       style={{ height: barHeight }}
                     />
                     {/* Day Number */}
                     <Text
                       className={`text-[11px] font-bold mt-2 ${
-                        isToday ? 'text-red-500' : 'text-slate-400'
+                        isToday ? 'text-[#F26B5B]' : 'text-slate-400'
                       }`}
                     >
                       {item.dayNum}
@@ -193,44 +191,21 @@ export default function WorkoutHubScreen() {
         {/* SECTION: BÀI TẬP TUẦN NÀY (Samsung Health This Week's Workouts Card - Image 1 & 2) */}
         <WeeklyWorkoutCard />
 
-        {/* SECTION 2: HUẤN LUYỆN CHẠY (Running Coach Beta Card - Light Theme) */}
-        <Pressable
-          onPress={() => safeRouter.navigate('/workout/catalog')}
-          className="mb-5 rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm active:opacity-85"
-          style={{
-            boxShadow: '0px 4px 10px rgba(15, 23, 42, 0.05)',
-          }}
-        >
-          <View className="flex-row items-center gap-2 mb-3">
-            <Text className="text-sm font-bold text-slate-800">{t('hub.runningCoach')}</Text>
-            <View className="bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
-              <Text className="text-[10px] font-bold text-slate-600">{t('hub.beta')}</Text>
-            </View>
-          </View>
-
-          <View className="flex-row items-center gap-4">
-            {/* Running Badge Graphic */}
-            <View className="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 items-center justify-center p-2">
-              <Award color="#EF4444" size={28} />
-            </View>
-
-            {/* Content */}
-            <View className="flex-1">
-              <Text className="text-base font-bold text-slate-900 tracking-tight">
-                {t('hub.runningLevelTitle')}
-              </Text>
-              <Text className="text-xs text-slate-500 mt-1 leading-relaxed" numberOfLines={2}>
-                {t('hub.runningLevelDescription')}
-              </Text>
-            </View>
-          </View>
-        </Pressable>
+        {/* SECTION 2: HUẤN LUYỆN CHẠY (Illustrated Mini Banner) */}
+        <View className="mb-5">
+          <IllustratedMiniBanner
+            art="familyCycling"
+            tone="warning"
+            eyebrow={`${t('hub.runningCoach')} • ${t('hub.beta')}`}
+            title={t('hub.runningLevelTitle')}
+            description={t('hub.runningLevelDescription')}
+            onPress={() => safeRouter.navigate('/workout/catalog')}
+          />
+        </View>
 
         {/* SECTION 3: TẬP THỂ DỤC (Favorite Exercises Card - Light Theme) */}
         <FavoriteWorkoutSection />
-
-        <View className="h-10" />
-      </ScrollView>
+      </View>
     </ScreenWrapper>
   );
 }

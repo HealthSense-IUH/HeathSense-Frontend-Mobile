@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { AlertCircle, HelpCircle, RefreshCw } from "lucide-react-native";
+import { RefreshCw } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -27,6 +27,7 @@ import {
 import { BleRadarStatus } from "@/components/features/ble/BleRadarStatus";
 import { StitchSmartwatchIcon } from "@/components/ui/icons/StitchIcons";
 import { ScreenWrapper } from "@/components/layout/ScreenWrapper";
+import { IllustratedEmptyState } from "@/components/illustrations/LifestyleShowcase";
 import { THEME } from "@/constants/theme";
 
 /** Khóa i18n (namespace auth) của dòng trạng thái quét; dịch lúc render để đổi ngôn ngữ vẫn đúng. */
@@ -245,15 +246,15 @@ export default function BleScanScreen() {
   );
 
   return (
-    <ScreenWrapper className="flex-1">
-      {/* Ambient Medical Gradient Glow Background (Stitch specs) */}
+    <ScreenWrapper scrollable={false} className="flex-1">
+      {/* Ambient Illustration-Matched Gradient Glow */}
       <View
-        className="absolute -top-32 -left-20 w-80 h-80 rounded-full bg-blue-200/40 pointer-events-none"
-        style={{ opacity: 0.6 }}
+        className="absolute -top-32 -left-20 w-80 h-80 rounded-full pointer-events-none"
+        style={{ backgroundColor: "#CCF4E5", opacity: 0.45 }}
       />
       <View
-        className="absolute top-1/3 -right-24 w-72 h-72 rounded-full bg-sky-200/30 pointer-events-none"
-        style={{ opacity: 0.5 }}
+        className="absolute top-1/3 -right-24 w-72 h-72 rounded-full pointer-events-none"
+        style={{ backgroundColor: "#FDE8B2", opacity: 0.35 }}
       />
 
       <ScrollView
@@ -362,27 +363,14 @@ export default function BleScanScreen() {
 
           {/* Devices List or Empty State */}
           {devices.length === 0 ? (
-            <View className="min-h-[140px] rounded-[24px] border-2 border-dashed border-blue-200/90 bg-blue-50/40 p-6 flex flex-col items-center justify-center text-center">
-              <View className="w-10 h-10 rounded-full bg-white border border-blue-200 flex items-center justify-center mb-3 shadow-sm">
-                <AlertCircle color="#94A3B8" size={20} strokeWidth={2} />
-              </View>
-              <Text className="text-[13.5px] font-bold text-slate-700">
-                {t("scan.empty.title")}
-              </Text>
-              <Text className="text-[12px] text-slate-500 font-medium mt-1 max-w-[280px] leading-relaxed text-center">
-                {t("scan.empty.hint")}
-              </Text>
-
-              <Pressable
-                onPress={handleShowTroubleshooting}
-                className="mt-4 pt-3 border-t border-blue-100/80 w-full flex-row items-center justify-center gap-1.5 active:opacity-75"
-              >
-                <HelpCircle color={THEME.colors.primary} size={14} strokeWidth={2} />
-                <Text className="text-[11.5px] text-primary font-semibold" style={{ color: THEME.colors.primary }}>
-                  {t("scan.empty.help")}
-                </Text>
-              </Pressable>
-            </View>
+            <IllustratedEmptyState
+              art="familyPicnic"
+              tone="cyan"
+              title={t("scan.empty.title")}
+              description={t("scan.empty.hint")}
+              ctaLabel={t("scan.empty.help")}
+              onPressCta={handleShowTroubleshooting}
+            />
           ) : (
             <FlatList
               data={devices}

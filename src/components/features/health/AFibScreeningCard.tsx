@@ -115,10 +115,10 @@ export function AFibScreeningCard() {
       ]}
     >
       <LinearGradient
-        colors={['#FF5757', '#F24452', '#D92C44']}
+        colors={['#F47A68', '#E95A63', '#D4415A']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.25)' }}
+        style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.28)' }}
         className="p-5 relative overflow-hidden"
       >
         {/* Background ECG Waveform Accent Decoration (Stitch Specs) */}

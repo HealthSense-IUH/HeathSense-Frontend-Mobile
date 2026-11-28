@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { ExerciseIcon } from '@/components/features/workout/ExerciseIcon';
@@ -21,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 export default function CreateRoutineScreen() {
   const router = useRouter();
   const { t } = useTranslation('workout');
+  const insets = useSafeAreaInsets();
   const createRoutine = useWorkoutCatalogStore((state) => state.createRoutine);
   const exercises = useWorkoutCatalogStore((state) => state.exercises);
 
@@ -225,7 +227,10 @@ export default function CreateRoutineScreen() {
       {/* QUICK EXERCISE PICKER MODAL */}
       {showPickerModal && (
         <View className="absolute inset-0 bg-black/60 z-50 justify-end">
-          <View className="bg-white rounded-t-3xl p-5 max-h-[75%]">
+          <View
+            className="bg-white rounded-t-3xl px-5 pt-5 max-h-[75%]"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+          >
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-lg font-bold text-slate-900">
                 {t('createRoutine.pickerTitle')}

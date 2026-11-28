@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowRight, CheckCircle2, Clock, CreditCard, History, RefreshCw, Shield, X } from 'lucide-react-native';
 import { consultationApi } from '@/services/consultation.service';
 import i18n from '@/i18n';
@@ -66,6 +67,7 @@ function RenewalPill({ status }: { status: string }) {
 /** Gia hạn phiên chăm sóc theo gói (luồng cũ) — giống web RenewalDialog: quản lý gia hạn + lịch sử thời hạn. */
 export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAcceptRenewalAgreement, onInitiateRenewalPayment, onCancelRenewal }: RenewalModalProps) {
   const { t } = useTranslation('consultation');
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<'manage' | 'history'>('manage');
   const [loading, setLoading] = useState(false);
   const [renewals, setRenewals] = useState<ConsultationRenewalResponse[]>([]);
@@ -144,7 +146,10 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/60">
-        <View className="bg-background rounded-t-3xl max-h-[88%] p-5">
+        <View
+          className="bg-background rounded-t-3xl max-h-[88%] px-5 pt-5"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+        >
           <View className="flex-row justify-between items-center pb-3 border-b border-border">
             <View className="flex-row items-center flex-1" style={{ gap: 10 }}>
               <View className="p-2.5 rounded-full bg-primary/10">

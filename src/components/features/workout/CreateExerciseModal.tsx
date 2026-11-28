@@ -12,6 +12,7 @@ import { ExerciseCategory, TrackingMetricType } from '@/services/workout/workout
 import { getCategoryLabel, getTrackingTypeLabel } from '@/services/workout/workoutI18n';
 import { useWorkoutCatalogStore } from '@/services/workout/workoutCatalogStore';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface CreateExerciseModalProps {
   visible: boolean;
@@ -40,6 +41,7 @@ export const CreateExerciseModal: React.FC<CreateExerciseModalProps> = ({
   onCreated,
 }) => {
   const { t } = useTranslation('workout');
+  const insets = useSafeAreaInsets();
   const addCustomExercise = useWorkoutCatalogStore((state) => state.addCustomExercise);
 
   const [name, setName] = useState('');
@@ -87,8 +89,8 @@ export const CreateExerciseModal: React.FC<CreateExerciseModalProps> = ({
         }}
       >
         <Pressable
-          className="bg-slate-900 rounded-t-3xl p-6 border-t border-slate-800"
-          style={{ maxHeight: '85%' }}
+          className="bg-slate-900 rounded-t-3xl px-6 pt-6 border-t border-slate-800"
+          style={{ maxHeight: '85%', paddingBottom: Math.max(insets.bottom, 16) + 12 }}
           onPress={(e) => e.stopPropagation()}
         >
           {/* Header */}

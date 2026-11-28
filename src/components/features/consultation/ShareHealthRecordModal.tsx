@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Share2, Activity, Check, X, AlertCircle } from 'lucide-react-native';
 import { formatDateTime } from '@/utils/formatters';
 import type { HealthRecordItem } from '@/types/consultation';
@@ -28,6 +29,7 @@ export function ShareHealthRecordModal({
   onShare,
 }: ShareHealthRecordModalProps) {
   const { t } = useTranslation('consultation');
+  const insets = useSafeAreaInsets();
   const [selectedRecordId, setSelectedRecordId] = useState<string | number | null>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -53,7 +55,10 @@ export function ShareHealthRecordModal({
       onRequestClose={onClose}
     >
       <View className="flex-1 justify-end bg-black/60">
-        <View className="bg-background rounded-t-3xl max-h-[85%] p-6 flex flex-col shadow-2xl">
+        <View
+          className="bg-background rounded-t-3xl max-h-[85%] px-6 pt-6 flex flex-col shadow-2xl"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+        >
           {/* Header */}
           <View className="flex-row justify-between items-center pb-4 border-b border-border">
             <View className="flex-row items-center gap-3">

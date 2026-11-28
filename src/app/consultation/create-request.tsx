@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Trans, useTranslation } from 'react-i18next';
 import { Activity, AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Clock, Send, Stethoscope } from 'lucide-react-native';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
+import { IllustratedMiniBanner } from '@/components/illustrations/LifestyleShowcase';
 import { useConsultationsLogic, hasActiveQueue } from '@/hooks/useConsultationsLogic';
 import { getPredictionMeta } from '@/constants/healthRecords';
 import { PredictionBadge } from '@/components/features/health/PredictionBadge';
@@ -86,7 +87,6 @@ export default function CreateRequestScreen() {
   return (
     <ScreenWrapper
       title={t('createRequestPanel.screenTitle')}
-      description={t('createRequestPanel.screenDescription')}
       withKeyboardHandling
       headerLeft={
         <Pressable onPress={() => router.back()} className="h-10 w-10 items-center justify-center bg-muted rounded-full active:opacity-70" aria-label={t('common:actions.back')}>
@@ -95,12 +95,12 @@ export default function CreateRequestScreen() {
       }
     >
       <View className="px-5 pb-12" style={{ gap: 16 }}>
-        <View className="flex-row items-center" style={{ gap: 10 }}>
-          <View className="p-2.5 rounded-xl bg-primary/10">
-            <Stethoscope size={20} color="#0D6EFD" />
-          </View>
-          <Text className="text-xs text-muted-foreground flex-1 leading-5">{t('createRequestPanel.description')}</Text>
-        </View>
+        <IllustratedMiniBanner
+          art="doctorTeamCare"
+          tone="cyan"
+          title={t('createRequestPanel.screenDescription')}
+          description={t('createRequestPanel.description')}
+        />
 
         {alert && alert.type === 'error' ? (
           <View className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20">

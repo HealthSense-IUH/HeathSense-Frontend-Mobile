@@ -7,6 +7,7 @@ import {
   Switch,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { safeRouter } from '@/utils/safeNavigation';
 import {
   ArrowLeft,
@@ -29,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function PreWorkoutScreen() {
   const { t } = useTranslation('workout');
+  const insets = useSafeAreaInsets();
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
 
   const exercises = useWorkoutCatalogStore((state) => state.exercises);
@@ -502,7 +504,8 @@ export default function PreWorkoutScreen() {
         onRequestClose={() => setShowDropdown(false)}
       >
         <Pressable
-          className="flex-1 bg-black/40 justify-end pb-16 px-4"
+          className="flex-1 bg-black/40 justify-end px-4"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
           onPress={() => setShowDropdown(false)}
         >
           <Pressable

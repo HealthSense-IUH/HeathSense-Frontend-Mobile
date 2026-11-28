@@ -33,6 +33,7 @@ import { bleService } from '@/services/ble-management/bleService';
 import { ppgRecorder } from '@/services/ppg-management/ppgRecorder';
 import { safeRouter } from '@/utils/safeNavigation';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
+import { IllustratedMiniBanner } from '@/components/illustrations/LifestyleShowcase';
 import { StitchHeartEcgIcon } from '@/components/ui/icons/StitchIcons';
 import { THEME } from '@/constants/theme';
 import { getPredictionMeta } from '@/constants/healthRecords';
@@ -332,15 +333,19 @@ export default function AFibMeasureScreen() {
       title={measureMode === 'spot_check' ? t('measure.spotCheck.tabTitle') : t('measure.title')}
       statusBarStyle="dark"
       backgroundComponent={
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#F4F8FC', overflow: 'hidden' }]}>
-          {/* Ambient Medical Glow Orbs (Stitch Specs) */}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#F5FBF8', overflow: 'hidden' }]}>
+          {/* Ambient Illustration-Harmonized Glow Orbs */}
           <View
-            className="absolute top-12 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-blue-200/40 pointer-events-none"
-            style={{ opacity: 0.55 }}
+            className="absolute top-10 -left-16 w-72 h-72 rounded-full pointer-events-none"
+            style={{ backgroundColor: '#CCF4E5', opacity: 0.42 }}
           />
           <View
-            className="absolute bottom-20 right-4 w-60 h-60 rounded-full bg-rose-100/35 pointer-events-none"
-            style={{ opacity: 0.45 }}
+            className="absolute top-24 -right-12 w-60 h-60 rounded-full pointer-events-none"
+            style={{ backgroundColor: '#FDE8B2', opacity: 0.35 }}
+          />
+          <View
+            className="absolute bottom-20 right-4 w-64 h-64 rounded-full pointer-events-none"
+            style={{ backgroundColor: '#FFDAD5', opacity: 0.35 }}
           />
         </View>
       }
@@ -716,37 +721,46 @@ export default function AFibMeasureScreen() {
 
         {/* BEGIN: BottomSection */}
         <View className="w-full">
-          {/* Clinical Guidelines Card (Stitch Specs) */}
+          {/* Illustrated Calm Reminder & Clinical Guidelines Card */}
           {!isRecording && !isSpotChecking && countdown === null && !isAnalyzing && !result && (
-            <View
-              className="rounded-2xl p-3.5 border border-white flex-row items-center justify-between mb-4"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                boxShadow: '0px 2px 8px rgba(15, 23, 42, 0.04)',
-              }}
-            >
-              {/* Step 1 */}
-              <View className="flex-row items-center space-x-2">
-                <View className="w-7 h-7 rounded-xl bg-blue-100/90 items-center justify-center mr-2">
-                  <Text className="text-blue-700 text-xs font-bold">1</Text>
+            <View style={{ gap: 10, marginBottom: 14 }}>
+              <IllustratedMiniBanner
+                art={measureMode === 'spot_check' ? 'seniorsMorning' : 'friendsYoga'}
+                tone={measureMode === 'spot_check' ? 'warning' : 'success'}
+                eyebrow={t('measure.protocolBadge')}
+                title={t('measure.ready')}
+                description={t('measure.readySub')}
+              />
+              <View
+                className="rounded-2xl p-3.5 border border-[#D4EFE3] flex-row items-center justify-between"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                  boxShadow: '0px 2px 8px rgba(19, 42, 66, 0.04)',
+                }}
+              >
+                {/* Step 1 */}
+                <View className="flex-row items-center">
+                  <View className="w-7 h-7 rounded-xl bg-[#E4F8EF] items-center justify-center mr-2">
+                    <Text className="text-[#0E7C5B] text-xs font-bold">1</Text>
+                  </View>
+                  <Text className="text-xs font-semibold text-[#132A42]">{t('measure.steps.sitStill')}</Text>
                 </View>
-                <Text className="text-xs font-semibold text-slate-700">{t('measure.steps.sitStill')}</Text>
-              </View>
-              <View className="w-px h-6 bg-slate-200" />
-              {/* Step 2 */}
-              <View className="flex-row items-center space-x-2">
-                <View className="w-7 h-7 rounded-xl bg-blue-100/90 items-center justify-center mr-2">
-                  <Text className="text-blue-700 text-xs font-bold">2</Text>
+                <View className="w-px h-6 bg-[#E0ECE8]" />
+                {/* Step 2 */}
+                <View className="flex-row items-center">
+                  <View className="w-7 h-7 rounded-xl bg-[#E6F4FE] items-center justify-center mr-2">
+                    <Text className="text-[#1262B3] text-xs font-bold">2</Text>
+                  </View>
+                  <Text className="text-xs font-semibold text-[#132A42]">{t('measure.steps.armStill')}</Text>
                 </View>
-                <Text className="text-xs font-semibold text-slate-700">{t('measure.steps.armStill')}</Text>
-              </View>
-              <View className="w-px h-6 bg-slate-200" />
-              {/* Step 3 */}
-              <View className="flex-row items-center space-x-2">
-                <View className="w-7 h-7 rounded-xl bg-blue-100/90 items-center justify-center mr-2">
-                  <Text className="text-blue-700 text-xs font-bold">3</Text>
+                <View className="w-px h-6 bg-[#E0ECE8]" />
+                {/* Step 3 */}
+                <View className="flex-row items-center">
+                  <View className="w-7 h-7 rounded-xl bg-[#FFF0EC] items-center justify-center mr-2">
+                    <Text className="text-[#C84336] text-xs font-bold">3</Text>
+                  </View>
+                  <Text className="text-xs font-semibold text-[#132A42]">{t('measure.steps.noTalking')}</Text>
                 </View>
-                <Text className="text-xs font-semibold text-slate-700">{t('measure.steps.noTalking')}</Text>
               </View>
             </View>
           )}

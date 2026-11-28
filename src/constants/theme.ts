@@ -6,67 +6,75 @@
 
 export const THEME = {
   colors: {
-    // Primary Brand (Medical Trust Blue)
-    primary: '#0D6EFD',
-    primaryM3: '#0057CD',
-    primaryContainer: '#0D6EFD',
+    // Primary Brand (Illustration Sky-Doctor Blue)
+    primary: '#1877D2',
+    primaryM3: '#145EA8',
+    primaryContainer: '#1877D2',
     onPrimary: '#FFFFFF',
-    primaryFixed: '#DAE2FF',
-    primaryFixedDim: '#B1C5FF',
-    onPrimaryFixed: '#001946',
+    primaryFixed: '#DBEAFE',
+    primaryFixedDim: '#B1D4FF',
+    onPrimaryFixed: '#0E294B',
 
-    // Secondary Brand (Cyan / Clinical Teal - SpO2 & Telemetry)
-    secondary: '#06B6D4',
-    secondaryM3: '#00687A',
-    secondaryContainer: '#57DFFE',
+    // Secondary Brand (Illustration Teal-Sky)
+    secondary: '#1CA3C8',
+    secondaryM3: '#0E7490',
+    secondaryContainer: '#67E0F9',
     onSecondary: '#FFFFFF',
-    secondaryFixed: '#ACEDFF',
-    secondaryFixedDim: '#4CD7F6',
+    secondaryFixed: '#DDF6FD',
+    secondaryFixedDim: '#7DD3FC',
 
-    // Tertiary / Normal Flora (Emerald - Sinus Rhythm & Health Goals)
-    tertiary: '#10B981',
-    tertiaryM3: '#006C49',
-    tertiaryContainer: '#00885D',
+    // Tertiary / Normal Flora (Illustration Mint-Leaf Green)
+    tertiary: '#16A37A',
+    tertiaryM3: '#0F7A5B',
+    tertiaryContainer: '#10946E',
     onTertiary: '#FFFFFF',
-    tertiaryFixed: '#6FFBBE',
-    tertiaryFixedDim: '#4EDEA3',
+    tertiaryFixed: '#D1F7E7',
+    tertiaryFixedDim: '#6EE7B7',
+
+    // Warm Illustration Accents (Coral Peach, Sunlit Marigold, Soft Lavender)
+    coral: '#F26B5B',
+    coralSoft: '#FFF1EE',
+    marigold: '#F5B041',
+    marigoldSoft: '#FFF8E7',
+    lavender: '#8B74E8',
+    lavenderSoft: '#F3F0FF',
 
     // Status / Clinical Tiers
-    statusNormal: '#10B981',
+    statusNormal: '#16A37A',
     statusWarning: '#F59E0B',
-    statusCritical: '#EF4444',
+    statusCritical: '#E54D58',
     statusUncertain: '#64748B',
 
-    // Error & Critical (Coral Alert / AFib)
-    error: '#BA1A1A',
-    errorCoral: '#EF4444',
+    // Error & Critical (Warm Coral Alert / AFib)
+    error: '#C93440',
+    errorCoral: '#F26B5B',
     onError: '#FFFFFF',
-    errorContainer: '#FFDAD6',
-    onErrorContainer: '#93000A',
+    errorContainer: '#FFE4E0',
+    onErrorContainer: '#8F1D24',
 
-    // Canvas, Surfaces & Cards
-    canvas: '#F8F9FF',
-    canvasAlt: '#F8FAFC',
+    // Canvas, Surfaces & Cards (Warm Mint-Ivory harmonizing with illustrations)
+    canvas: '#F5FBF8',
+    canvasAlt: '#F8FCF9',
     card: '#FFFFFF',
-    surfaceDim: '#CBDBF5',
+    surfaceDim: '#D4EDE4',
     surfaceContainerLowest: '#FFFFFF',
-    surfaceContainerLow: '#EFF4FF',
-    surfaceContainer: '#E5EEFF',
-    surfaceContainerHigh: '#DCE9FF',
-    surfaceContainerHighest: '#D3E4FE',
-    surfaceVariant: '#D3E4FE',
+    surfaceContainerLow: '#EDF8F3',
+    surfaceContainer: '#E4F4EE',
+    surfaceContainerHigh: '#DCF0E8',
+    surfaceContainerHighest: '#D1EAE0',
+    surfaceVariant: '#E1F0FA',
 
     // Text & Slate Neutrals
-    textPrimary: '#0B1C30',
-    textSlate900: '#0F172A',
-    textSecondary: '#424655',
+    textPrimary: '#132A42',
+    textSlate900: '#132A42',
+    textSecondary: '#46586C',
     textMuted: '#64748B',
     textLight: '#94A3B8',
 
     // Borders & Outlines
-    outline: '#727787',
-    outlineVariant: '#C2C6D8',
-    borderSubtle: '#E2E8F0',
+    outline: '#728394',
+    outlineVariant: '#C7DBD4',
+    borderSubtle: '#E0ECE8',
   },
 
   status: {

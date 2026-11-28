@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Calendar, FileText, MessageCircle, MessagesSquare, RefreshCw, User } from 'lucide-react-native';
+import { IllustratedEmptyState } from '@/components/illustrations/LifestyleShowcase';
 import type { ConsultationSessionItem } from '@/types/consultation';
 import { getConsultationStatusConfig, isQueueFlow } from '@/constants/consultation';
 import { formatDateTime } from '@/utils/formatters';
@@ -67,10 +68,12 @@ export function ConsultationSessionsList({ sessions, loading, onSelectSession, o
       ) : null}
 
       {sessions.length === 0 ? (
-        <View className="items-center justify-center pt-10">
-          <MessageCircle size={36} color="#CBD5E1" />
-          <Text className="text-muted-foreground text-sm mt-2">{t('sessionsPanel.empty')}</Text>
-        </View>
+        <IllustratedEmptyState
+          art="doctorTeamCare"
+          tone="cyan"
+          title={t('sessionsPanel.empty')}
+          description={t('sessionsPanel.descriptionMember')}
+        />
       ) : (
         sessions.map((item) => {
           const doctorName = item.doctorDisplayName || t('workspace.doctorFallback', { id: item.doctorId });

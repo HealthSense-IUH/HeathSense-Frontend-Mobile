@@ -7,6 +7,7 @@ import {
   Modal,
 } from 'react-native';
 import { safeRouter } from '@/utils/safeNavigation';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Plus,
@@ -26,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function WorkoutCatalogScreen() {
   const { t } = useTranslation('workout');
+  const insets = useSafeAreaInsets();
 
   const exercises = useWorkoutCatalogStore((state) => state.exercises);
   const favoriteIds = useWorkoutCatalogStore((state) => state.favoriteIds);
@@ -220,7 +222,8 @@ export default function WorkoutCatalogScreen() {
           onPress={() => setShowAddMenu(false)}
         >
           <Pressable
-            className="bg-white rounded-t-3xl p-6 border-t border-slate-200"
+            className="bg-white rounded-t-3xl px-6 pt-6 border-t border-slate-200"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) + 16 }}
             onPress={(e) => e.stopPropagation()}
           >
             <Text className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4 px-1">

@@ -25,7 +25,7 @@ import {
 } from '@/constants/healthRecords';
 import { formatRecordDate } from '@/utils/formatters';
 import { PredictionBadge } from '@/components/features/health/PredictionBadge';
-import { LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
+import { IllustratedEmptyState, LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import type { HealthRecordResponse } from '@/types/health-records';
 
 const PAGE_SIZE = 10;
@@ -113,7 +113,7 @@ export default function HistoryTab() {
     <View style={{ gap: 12 }} className="mb-3">
       <LifestyleStripBanner
         art="seniorsMorning"
-        tone="primary"
+        tone="lavender"
         eyebrow={t('common:lifestyle.banners.afibHistory.eyebrow')}
         title={t('common:lifestyle.banners.afibHistory.title')}
         description={t('common:lifestyle.banners.afibHistory.description')}
@@ -193,18 +193,14 @@ export default function HistoryTab() {
       );
     }
     return (
-      <View className="bg-white rounded-2xl py-12 px-6 items-center" style={{ gap: 8, ...shadow }}>
-        <View className="w-16 h-16 rounded-full bg-slate-100 items-center justify-center">
-          <HeartPulse size={30} color="#64748B" />
-        </View>
-        <Text className="text-base font-bold text-slate-900 mt-1">{t('afibHistory.empty.title')}</Text>
-        <Text className="text-xs text-slate-500 text-center leading-5">
-          {t('afibHistory.empty.description')}
-        </Text>
-        <Pressable onPress={() => router.push('/afib-measure' as any)} className="mt-2 px-4 h-9 rounded-xl bg-[#0D6EFD] items-center justify-center active:opacity-90">
-          <Text className="text-white text-xs font-semibold">{t('afibHistory.empty.measureNow')}</Text>
-        </Pressable>
-      </View>
+      <IllustratedEmptyState
+        art="familyGardening"
+        tone="success"
+        title={t('afibHistory.empty.title')}
+        description={t('afibHistory.empty.description')}
+        ctaLabel={t('afibHistory.empty.measureNow')}
+        onPressCta={() => router.push('/afib-measure' as any)}
+      />
     );
   };
 

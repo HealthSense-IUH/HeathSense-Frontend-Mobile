@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Coins, ShoppingBag, X } from 'lucide-react-native';
 import { creditsApi } from '@/services/credits.service';
 import { readCreditsError } from '@/hooks/useCreditsData';
@@ -61,6 +62,7 @@ function WalletBalanceBanner({ wallet, title, breakdown }: { wallet: CreditWalle
 /** Chi tiết đơn mua lượt (giống web OrderDetailDialog): thông tin đơn, thanh toán, mở PayOS, hủy đơn. */
 export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDetailModalProps) {
   const { t } = useTranslation('credits');
+  const insets = useSafeAreaInsets();
   const [detail, setDetail] = useState<CreditOrderDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +137,10 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
   return (
     <Modal visible={!!orderId} animationType="slide" transparent onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/60">
-        <View className="bg-background rounded-t-3xl max-h-[90%] px-5 pt-4 pb-6">
+        <View
+          className="bg-background rounded-t-3xl max-h-[90%] px-5 pt-4"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}
+        >
           <View className="flex-row items-center justify-between pb-3 border-b border-border">
             <View className="flex-row items-center" style={{ gap: 10 }}>
               <View className="h-10 w-10 rounded-full bg-primary/10 items-center justify-center">
