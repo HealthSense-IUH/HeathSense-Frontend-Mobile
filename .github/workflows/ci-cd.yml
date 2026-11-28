@@ -18,7 +18,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
@@ -40,7 +40,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
@@ -59,7 +59,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
@@ -69,10 +69,12 @@ jobs:
         run: npm run doctor
 
   build:
-    name: Build Android APK via EAS
+    name: Build Android APK & Publish Release
     runs-on: ubuntu-latest
     needs: [lint, knip, doctor]
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -81,20 +83,78 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "22"
           cache: "npm"
 
-      - name: Setup Expo & EAS CLI
-        uses: expo/expo-github-action@v8
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-          packager: npm
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Android APK via EAS
+      - name: Expo Prebuild (Android)
         env:
           EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
-        run: eas build --platform android --profile preview --non-interactive
+          EXPO_PUBLIC_MAPTILER_API_KEY: ${{ secrets.EXPO_PUBLIC_MAPTILER_API_KEY }}
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build Android Release APK
+        working-directory: android
+        env:
+          EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_MAPTILER_API_KEY: ${{ secrets.EXPO_PUBLIC_MAPTILER_API_KEY }}
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
+            --no-daemon \
+            --max-workers=2
+
+      - name: Prepare APK artifact metadata
+        id: meta
+        run: |
+          APP_VERSION=$(node -p "require('./app.json').expo.version")
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          TAG="v${APP_VERSION}-build.${{ github.run_number }}"
+          APK_NAME="HealthSense-${TAG}-${SHORT_SHA}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          ls -lh "${APK_NAME}"
+
+      - name: Upload APK to Workflow Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.apk_name }}
+          path: ${{ steps.meta.outputs.apk_name }}
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          gh release create "${{ steps.meta.outputs.tag }}" \
+            "${{ steps.meta.outputs.apk_name }}" \
+            --title "HealthSense Android APK (${{ steps.meta.outputs.tag }} - ${{ steps.meta.outputs.short_sha }})" \
+            --notes "### Build info
+          - **Version:** ${{ steps.meta.outputs.app_version }}
+          - **Build:** #${{ github.run_number }} (\`${{ steps.meta.outputs.short_sha }}\`)
+          - **Architectures:** \`arm64-v8a\`, \`armeabi-v7a\`
+
+          ### Latest commit
+          \`\`\`
+          ${COMMIT_MSG}
+          \`\`\`
+
+          > **Lưu ý cài đặt lần đầu:** Nếu máy đang cài bản APK cũ build từ EAS, hãy gỡ bản cũ trước rồi cài file APK này (chỉ cần làm 1 lần đầu; các bản Release sau cài đè bình thường)." \
+            --latest
