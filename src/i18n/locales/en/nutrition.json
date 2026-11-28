@@ -244,6 +244,7 @@
     },
     "errors": {
       "emptyInput": "Please enter a meal description.",
+      "timeout": "AI analysis took longer than expected. Please try again in a moment.",
       "failed": "Unable to estimate this meal right now. Please try again later."
     }
   },

@@ -51,9 +51,11 @@ export const nutritionApi = {
   /** AI ước tính calo & dinh dưỡng tim mạch từ mô tả bữa ăn */
   async estimateMeal(description: string): Promise<MealEstimate> {
     return unwrap<MealEstimate>(
-      await axiosClient.post<ApiResponse<MealEstimate>>('/api/nutrition/estimate-meal', {
-        description: description.trim(),
-      })
+      await axiosClient.post<ApiResponse<MealEstimate>>(
+        '/api/nutrition/estimate-meal',
+        { description: description.trim() },
+        { timeout: 60000 }
+      )
     );
   },
 };

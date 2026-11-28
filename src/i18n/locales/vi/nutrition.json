@@ -244,6 +244,7 @@
     },
     "errors": {
       "emptyInput": "Vui lòng nhập mô tả bữa ăn.",
+      "timeout": "AI phân tích lâu hơn dự kiến. Vui lòng thử lại sau giây lát.",
       "failed": "Không thể ước tính bữa ăn lúc này. Vui lòng thử lại sau."
     }
   },

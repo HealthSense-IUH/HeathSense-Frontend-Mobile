@@ -44,7 +44,12 @@ export function ScanMealTab() {
       const estimate = await nutritionApi.estimateMeal(description);
       setResult(estimate);
     } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || t('scanMeal.errors.failed'));
+      const isTimeout = err?.code === 'ECONNABORTED' || /timeout/i.test(err?.message ?? '');
+      setError(
+        isTimeout
+          ? t('scanMeal.errors.timeout')
+          : err?.response?.data?.message || err?.message || t('scanMeal.errors.failed')
+      );
     } finally {
       setLoading(false);
     }
