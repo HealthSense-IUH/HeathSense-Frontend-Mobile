@@ -13,6 +13,7 @@ import {
 } from '@/constants/credits';
 import { currentIntlLocale } from '@/i18n';
 import { formatDateTime, formatVND } from '@/utils/formatters';
+import { IllustratedEmptyState } from '@/components/illustrations/LifestyleShowcase';
 import { PurchaseCreditsModal } from './PurchaseCreditsModal';
 import { OrderDetailModal } from './OrderDetailModal';
 import type { CreditOrderStatus, CreditPackage, CreditWallet } from '@/types/credits';
@@ -27,15 +28,6 @@ function Pill({ label, bg, text, border }: { label: string; bg: string; text: st
   return (
     <View className="px-2 py-0.5 rounded-full border self-start" style={{ backgroundColor: bg, borderColor: border }}>
       <Text className="text-[11px] font-bold" style={{ color: text }}>{label}</Text>
-    </View>
-  );
-}
-
-function SectionTitle({ title, description }: { title: string; description: string }) {
-  return (
-    <View>
-      <Text className="text-base font-bold text-foreground">{title}</Text>
-      <Text className="text-xs text-muted-foreground">{description}</Text>
     </View>
   );
 }
@@ -68,7 +60,7 @@ function Pagination({
   onChange: (p: number) => void;
 }) {
   const { t } = useTranslation('credits');
-  if (total === 0) return null;
+  if (total === 0 || totalPages <= 1) return null;
   return (
     <View className="flex-row items-center justify-between mt-2">
       <Text className="text-xs text-muted-foreground">
@@ -106,8 +98,6 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
   const [subTab, setSubTab] = useState<SubTab>('packages');
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
-
-  const anyLoading = data.loadingWallet || data.loadingPackages || data.loadingOrders || data.loadingLedger || data.loadingOverview;
 
   const handleWalletUpdated = (wallet: CreditWallet) => {
     data.setWallet(wallet);
@@ -187,11 +177,12 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
     if (data.packagesError) return <ErrorBox message={`${t('packagesGrid.loadError')}. ${data.packagesError}`} onRetry={() => void data.loadPackages()} />;
     if (data.packages.length === 0) {
       return (
-        <View className="rounded-2xl border border-dashed border-border p-8 items-center" style={{ gap: 8 }}>
-          <Package size={40} color="#94A3B8" />
-          <Text className="text-sm font-semibold text-foreground">{t('packagesGrid.emptyTitle')}</Text>
-          <Text className="text-xs text-muted-foreground text-center">{t('packagesGrid.emptyDescription')}</Text>
-        </View>
+        <IllustratedEmptyState
+          art="familyCycling"
+          tone="warning"
+          title={t('packagesGrid.emptyTitle')}
+          description={t('packagesGrid.emptyDescription')}
+        />
       );
     }
     return (
@@ -235,34 +226,36 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
     const successfulOrders = overview?.successfulOrderCount ?? 0;
     return (
       <View style={{ gap: 14 }}>
-        {/* KPI */}
+        {/* KPI gọn màu pastel */}
         <View className="flex-row flex-wrap" style={{ gap: 10 }}>
           {[
-            { label: t('memberKpi.totalPaid'), value: formatVND(overview?.totalPaidVnd ?? 0), hint: t('memberKpi.totalPaidHint') },
-            { label: t('memberKpi.totalPurchasedCredits'), value: formatCreditQuantity(overview?.totalPurchasedCredits ?? 0), hint: t('memberKpi.totalPurchasedHint') },
+            { label: t('memberKpi.totalPaid'), value: formatVND(overview?.totalPaidVnd ?? 0), bg: '#FFE6E1', border: '#FFC4B8', titleColor: '#B83B2E' },
+            { label: t('memberKpi.totalPurchasedCredits'), value: formatCreditQuantity(overview?.totalPurchasedCredits ?? 0), bg: '#DFEEFF', border: '#B3D3FA', titleColor: '#1659A8' },
             {
               label: t('memberKpi.successfulOrders'),
               value: `${successfulOrders} ${t('memberKpi.orderUnit', { count: successfulOrders })}`,
-              hint: t('memberKpi.successfulOrdersHint'),
+              bg: '#DDF7EB',
+              border: '#A5E4C8',
+              titleColor: '#0D7556',
             },
             {
               label: t('memberKpi.availableCreditsNow'),
               value: formatCreditQuantity(available),
-              hint: `${t('memberKpi.balance', { value: data.wallet?.balance ?? 0 })} • ${t('memberKpi.reserved', { value: reserved })}`,
+              bg: '#FFEFC9',
+              border: '#F8D283',
+              titleColor: '#A85A0B',
             },
           ].map((kpi) => (
-            <View key={kpi.label} className="rounded-2xl border border-border bg-card p-3.5" style={{ width: '48%', flexGrow: 1 }}>
-              <Text className="text-[11px] text-muted-foreground">{kpi.label}</Text>
-              <Text className="text-base font-bold text-foreground mt-1">{data.loadingOverview && !overview ? '...' : kpi.value}</Text>
-              <Text className="text-[10px] text-muted-foreground mt-0.5">{kpi.hint}</Text>
+            <View
+              key={kpi.label}
+              className="rounded-2xl border p-3.5"
+              style={{ width: '48%', flexGrow: 1, backgroundColor: kpi.bg, borderColor: kpi.border }}
+            >
+              <Text className="text-[11px] font-bold" style={{ color: kpi.titleColor }} numberOfLines={1}>{kpi.label}</Text>
+              <Text className="text-base font-extrabold text-[#132A42] mt-1">{data.loadingOverview && !overview ? '...' : kpi.value}</Text>
             </View>
           ))}
         </View>
-        {overview?.firstPaidAt || overview?.lastPaidAt ? (
-          <Text className="text-[11px] text-muted-foreground">
-            {t('memberKpi.firstPaidAt')} {formatDateTime(overview.firstPaidAt)} • {t('memberKpi.lastPaidAt')} {formatDateTime(overview.lastPaidAt)}
-          </Text>
-        ) : null}
 
         {/* Bộ lọc */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -295,15 +288,12 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
         ) : data.ordersError ? (
           <ErrorBox message={data.ordersError} onRetry={() => data.changeOrdersPage(data.ordersPage)} />
         ) : orders.length === 0 ? (
-          <View className="rounded-2xl border border-dashed border-border p-8 items-center" style={{ gap: 6 }}>
-            <ShoppingBag size={36} color="#94A3B8" />
-            <Text className="text-sm font-semibold text-foreground">
-              {data.datePreset !== 'all' || data.orderStatus ? t('ordersTable.filteredEmptyTitle') : t('ordersTable.emptyTitle')}
-            </Text>
-            <Text className="text-xs text-muted-foreground text-center">
-              {data.datePreset !== 'all' || data.orderStatus ? t('ordersTable.filteredEmptyDescription') : t('ordersTable.emptyDescription')}
-            </Text>
-          </View>
+          <IllustratedEmptyState
+            art="familyPicnic"
+            tone="cyan"
+            title={data.datePreset !== 'all' || data.orderStatus ? t('ordersTable.filteredEmptyTitle') : t('ordersTable.emptyTitle')}
+            description={data.datePreset !== 'all' || data.orderStatus ? t('ordersTable.filteredEmptyDescription') : t('ordersTable.emptyDescription')}
+          />
         ) : (
           <View style={{ gap: 10 }}>
             {orders.map((order) => {
@@ -336,11 +326,12 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
     if (data.ledgerError) return <ErrorBox message={data.ledgerError} onRetry={() => void data.loadLedger(data.ledgerPage)} />;
     if (entries.length === 0) {
       return (
-        <View className="rounded-2xl border border-dashed border-border p-8 items-center" style={{ gap: 6 }}>
-          <History size={36} color="#94A3B8" />
-          <Text className="text-sm font-semibold text-foreground">{t('ledgerTable.emptyTitle')}</Text>
-          <Text className="text-xs text-muted-foreground text-center">{t('ledgerTable.emptyDescription')}</Text>
-        </View>
+        <IllustratedEmptyState
+          art="familyGardening"
+          tone="success"
+          title={t('ledgerTable.emptyTitle')}
+          description={t('ledgerTable.emptyDescription')}
+        />
       );
     }
     const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
@@ -398,25 +389,7 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
   ];
 
   return (
-    <View style={{ gap: 16 }} className="pb-6">
-      <View className="flex-row items-start justify-between pb-2 border-b border-border" style={{ gap: 10 }}>
-        <View className="flex-1">
-          <View className="flex-row items-center" style={{ gap: 6 }}>
-            <Coins size={18} color="#0D6EFD" />
-            <Text className="text-base font-semibold text-foreground">{t('page.title')}</Text>
-          </View>
-          <Text className="text-xs text-muted-foreground mt-0.5">{t('page.description')}</Text>
-        </View>
-        <Pressable
-          onPress={() => void data.refreshAll()}
-          disabled={anyLoading}
-          className="h-9 w-9 rounded-xl border border-border bg-white items-center justify-center active:opacity-80"
-          accessibilityLabel={t('page.refresh')}
-        >
-          {anyLoading ? <ActivityIndicator size="small" color="#0D6EFD" /> : <RefreshCw size={16} color="#334155" />}
-        </Pressable>
-      </View>
-
+    <View style={{ gap: 14 }} className="pb-6">
       {renderWallet()}
 
       <View className="flex-row bg-muted/60 p-1 rounded-xl">
@@ -424,29 +397,14 @@ export function MemberCreditsPanel({ onWalletChanged }: MemberCreditsPanelProps)
           const active = subTab === tab.key;
           return (
             <Pressable key={tab.key} onPress={() => setSubTab(tab.key)} className={`flex-1 py-2 rounded-lg flex-row items-center justify-center ${active ? 'bg-background shadow-xs' : ''}`} style={{ gap: 6 }}>
-              <tab.Icon size={14} color={active ? '#0D6EFD' : '#64748B'} />
+              <tab.Icon size={14} color={active ? '#1877D2' : '#64748B'} />
               <Text className={`text-xs font-bold ${active ? 'text-foreground' : 'text-muted-foreground'}`}>{tab.label}</Text>
             </Pressable>
           );
         })}
       </View>
 
-      {subTab === 'packages' ? (
-        <View style={{ gap: 12 }}>
-          <SectionTitle title={t('page.packagesTitle')} description={t('page.packagesDescription')} />
-          {renderPackages()}
-        </View>
-      ) : subTab === 'orders' ? (
-        <View style={{ gap: 12 }}>
-          <SectionTitle title={t('page.ordersTitle')} description={t('page.ordersSummaryDescription')} />
-          {renderOrders()}
-        </View>
-      ) : (
-        <View style={{ gap: 12 }}>
-          <SectionTitle title={t('page.ledgerTitle')} description={t('page.ledgerDescription')} />
-          {renderLedger()}
-        </View>
-      )}
+      {subTab === 'packages' ? renderPackages() : subTab === 'orders' ? renderOrders() : renderLedger()}
 
       <PurchaseCreditsModal
         visible={purchaseOpen}

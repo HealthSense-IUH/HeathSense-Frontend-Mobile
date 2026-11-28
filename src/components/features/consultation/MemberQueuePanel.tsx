@@ -7,7 +7,6 @@ import {
   Clock,
   Coins,
   Info,
-  RefreshCw,
   Stethoscope,
   UserCheck,
   Users,
@@ -109,7 +108,6 @@ function OutlineButton({ label, onPress, disabled, danger }: { label: string; on
 export function MemberQueuePanel({
   queueState,
   latestRequest,
-  loading,
   actionLoading,
   insufficientCredits,
   onConfirm,
@@ -254,22 +252,16 @@ export function MemberQueuePanel({
     const hasZeroDoctors = queueState.availableDoctors === 0;
     return (
       <View className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs">
-        <View className="p-4 border-b border-border bg-muted/10 flex-row items-center justify-between">
-          <View className="flex-row items-center flex-1" style={{ gap: 12 }}>
-            <View className="h-10 w-10 rounded-xl bg-primary/10 items-center justify-center">
-              <Users size={20} color="#0D6EFD" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-base font-bold text-foreground">{t('queuePanel.queue.title')}</Text>
-              <Text className="text-xs text-muted-foreground">
-                {isOfferingDoctor ? t('queuePanel.queue.connecting') : t('queuePanel.queue.inQueue')}
-              </Text>
-            </View>
+        <View className="p-4 border-b border-border bg-muted/10 flex-row items-center" style={{ gap: 12 }}>
+          <View className="h-10 w-10 rounded-xl bg-primary/10 items-center justify-center">
+            <Users size={20} color="#1877D2" />
           </View>
-          <Pressable onPress={onRefresh} disabled={loading} className="h-8 px-2.5 rounded-lg flex-row items-center active:opacity-70" style={{ gap: 4 }}>
-            {loading ? <ActivityIndicator size="small" color="#64748B" /> : <RefreshCw size={14} color="#64748B" />}
-            <Text className="text-xs text-muted-foreground">{t('queuePanel.queue.refresh')}</Text>
-          </Pressable>
+          <View className="flex-1">
+            <Text className="text-base font-bold text-foreground">{t('queuePanel.queue.title')}</Text>
+            <Text className="text-xs text-muted-foreground">
+              {isOfferingDoctor ? t('queuePanel.queue.connecting') : t('queuePanel.queue.inQueue')}
+            </Text>
+          </View>
         </View>
 
         <View className="p-5" style={{ gap: 16 }}>
@@ -343,19 +335,14 @@ export function MemberQueuePanel({
   if (latestRequest?.status === 'TIMED_OUT' || latestRequest?.status === 'CANCELLED') {
     const timedOut = latestRequest.status === 'TIMED_OUT';
     return (
-      <View className={`rounded-2xl p-6 items-center border ${timedOut ? 'border-amber-200 bg-amber-50/60' : 'border-border bg-card'}`} style={{ gap: 12 }}>
-        <View className={`h-12 w-12 rounded-full items-center justify-center ${timedOut ? 'bg-amber-100' : 'bg-muted'}`}>
-          {timedOut ? <Clock size={24} color="#D97706" /> : <XCircle size={24} color="#64748B" />}
-        </View>
-        <Text className="text-base font-bold text-foreground text-center">{timedOut ? t('queuePanel.timedOut.title') : t('queuePanel.cancelled.title')}</Text>
-        <Text className="text-xs text-muted-foreground text-center leading-5">
-          {timedOut ? t('queuePanel.timedOut.description') : t('queuePanel.cancelled.description')}
-        </Text>
-        {reservationStatus && reservationConfig ? <Pill {...reservationConfig} /> : null}
-        <Pressable onPress={onRegisterNew} className="h-11 px-5 rounded-xl bg-primary items-center justify-center active:opacity-90 mt-1">
-          <Text className="text-white font-bold text-sm">{t('queuePanel.registerNew')}</Text>
-        </Pressable>
-      </View>
+      <IllustratedEmptyState
+        art={timedOut ? 'friendsParkTea' : 'familySleepPeace'}
+        tone={timedOut ? 'warning' : 'lavender'}
+        title={timedOut ? t('queuePanel.timedOut.title') : t('queuePanel.cancelled.title')}
+        description={timedOut ? t('queuePanel.timedOut.description') : t('queuePanel.cancelled.description')}
+        ctaLabel={t('queuePanel.registerNew')}
+        onPressCta={onRegisterNew}
+      />
     );
   }
 
