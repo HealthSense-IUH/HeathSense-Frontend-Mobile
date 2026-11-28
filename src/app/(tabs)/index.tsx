@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ActivityIndicator, InteractionManager, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, InteractionManager, Pressable, Text, TouchableOpacity, View, type ImageSourcePropType } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +49,7 @@ function greetingByHour(hour: number, t: TFunction<'health'>): { text: string; s
   return { text: t(`greeting.${slot}.text`), sub: t(`greeting.${slot}.subtext`) };
 }
 
+const APP_LOGO = require('../../../assets/images/icon.png') as ImageSourcePropType;
 const cardShadow = { boxShadow: '0 4px 14px rgba(19, 42, 66, 0.06)' };
 
 function StatCard({
@@ -86,6 +88,7 @@ function StatCard({
         colors={bgColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
+        style={{ flex: 1, justifyContent: 'space-between' }}
         className="p-3.5"
       >
         <View className="flex-row items-center" style={{ gap: 8 }}>
@@ -113,16 +116,15 @@ function StatCard({
               ) : null}
             </Text>
           )}
+          {typeof progress === 'number' && progressColor ? (
+            <View className="mt-2 h-1.5 rounded-full bg-white/80 overflow-hidden">
+              <View
+                className="h-full rounded-full"
+                style={{ width: `${Math.max(4, Math.min(100, progress))}%`, backgroundColor: progressColor }}
+              />
+            </View>
+          ) : null}
         </View>
-
-        {typeof progress === 'number' && progressColor ? (
-          <View className="mt-2 h-1.5 rounded-full bg-white/80 overflow-hidden">
-            <View
-              className="h-full rounded-full"
-              style={{ width: `${Math.max(4, Math.min(100, progress))}%`, backgroundColor: progressColor }}
-            />
-          </View>
-        ) : null}
       </LinearGradient>
     </Pressable>
   );
@@ -231,6 +233,20 @@ export default function HomeScreen() {
   return (
     <ScreenWrapper
       title="HealthSense"
+      titleLeft={
+        <View
+          className="h-9 w-9 rounded-xl bg-white p-1 border border-[#D4EFE3] items-center justify-center"
+          style={{ boxShadow: '0 2px 6px rgba(22, 163, 122, 0.12)' }}
+        >
+          <Image
+            source={APP_LOGO}
+            style={{ width: '100%', height: '100%', borderRadius: 6 }}
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={0}
+          />
+        </View>
+      }
       withBottomNav
       statusBarStyle="dark"
       backgroundComponent={<BackgroundGradient />}

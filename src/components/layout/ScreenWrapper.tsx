@@ -15,6 +15,7 @@ import { THEME } from '@/constants/theme';
 
 export interface ScreenWrapperProps {
   title?: string;
+  titleLeft?: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   stickyHeader?: React.ReactNode;
@@ -34,6 +35,7 @@ export interface ScreenWrapperProps {
 
 export function ScreenWrapper({
   title,
+  titleLeft,
   description,
   children,
   stickyHeader,
@@ -156,9 +158,12 @@ export function ScreenWrapper({
         <View className="px-5 flex-row justify-between items-center" style={{ paddingTop: TITLE_PT, paddingBottom: TITLE_PB }}>
           <View className="flex-row items-center">
             {headerLeft && <View className="w-12" />}
-            <View>
-              <Text className={`text-[20px] font-bold text-foreground tracking-tight ${titleClassName}`.trim()}>{title}</Text>
-              {description && <Text className="text-xs text-muted-foreground mt-0.5">{description}</Text>}
+            <View className="flex-row items-center" style={{ gap: 9 }}>
+              {titleLeft}
+              <View>
+                <Text className={`text-[20px] font-bold text-foreground tracking-tight ${titleClassName}`.trim()}>{title}</Text>
+                {description && <Text className="text-xs text-muted-foreground mt-0.5">{description}</Text>}
+              </View>
             </View>
           </View>
           <View className="h-10 w-10" />
