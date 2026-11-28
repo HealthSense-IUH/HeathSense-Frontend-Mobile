@@ -21,6 +21,8 @@ export function AFibScreeningCard() {
   const latestMeta = latestRecord ? getPredictionMeta(latestRecord.predictionLabel, latestRecord.status) : null;
   const workoutStatus = useWorkoutEngineStore(state => state.status);
   const lastWorkoutEndedAt = useWorkoutEngineStore(state => state.lastWorkoutEndedAt);
+  const watchWorkoutDetected = useWorkoutEngineStore(state => state.watchWorkoutDetected);
+  const stopWatchWorkout = useWorkoutEngineStore(state => state.stopWatchWorkout);
 
   const [availability, setAvailability] = useState(() => getAFibScreeningAvailability());
 
@@ -37,36 +39,60 @@ export function AFibScreeningCard() {
       clearTimeout(immediateTimer);
       clearInterval(timer);
     };
-  }, [workoutStatus, lastWorkoutEndedAt]);
+  }, [workoutStatus, lastWorkoutEndedAt, watchWorkoutDetected]);
 
   const handlePress = () => {
     const current = getAFibScreeningAvailability();
-    if (!current.canScreen) {
-      if (current.reason === 'WORKOUT_IN_PROGRESS') {
-        Alert.alert(
-          t('screening.workoutPaused.title'),
-          t('screening.workoutPaused.cardMessage'),
-          [{ text: t('screening.understood') }]
-        );
-      } else if (current.reason === 'COOLDOWN_ACTIVE') {
-        Alert.alert(
-          t('screening.cooldown.title'),
-          t('screening.cooldown.message', { time: current.formattedRemainingTime }),
-          [
-            { text: t('screening.understood'), style: 'cancel' },
-            {
-              text: t('measure.spotCheck.switchToSpotCheck'),
-              onPress: () => {
-                setTimeout(() => {
-                  router.push({ pathname: '/afib-measure', params: { mode: 'spot_check' } } as any);
-                }, 50);
+    if (!current.canScreen && current.reason === 'WORKOUT_IN_PROGRESS') {
+      const hasAppWorkout =
+        workoutStatus === 'ACTIVE' || workoutStatus === 'PAUSED' || workoutStatus === 'COUNTDOWN';
+      Alert.alert(
+        t('screening.workoutPaused.title'),
+        t('screening.workoutPaused.cardMessage'),
+        [
+          { text: t('screening.understood'), style: 'cancel' },
+          hasAppWorkout
+            ? {
+                text: t('screening.workoutPaused.openWorkout'),
+                onPress: () => router.push('/workout/active' as any),
+              }
+            : {
+                text: t('screening.workoutPaused.stopWatchWorkout'),
+                style: 'destructive',
+                onPress: () => stopWatchWorkout(),
               },
-            },
-          ]
-        );
-      }
+        ]
+      );
       return;
     }
+
+    if (current.reason === 'COOLDOWN_ACTIVE') {
+      Alert.alert(
+        t('screening.cooldown.title'),
+        t('screening.cooldown.warningMessage', { time: current.formattedRemainingTime }),
+        [
+          { text: t('common:actions.cancel'), style: 'cancel' },
+          {
+            text: t('measure.spotCheck.switchToSpotCheck'),
+            onPress: () => {
+              setTimeout(() => {
+                router.push({ pathname: '/afib-measure', params: { mode: 'spot_check' } } as any);
+              }, 50);
+            },
+          },
+          {
+            text: t('screening.cooldown.continueMeasure'),
+            onPress: () => {
+              setTimeout(() => {
+                router.push('/afib-measure' as any);
+              }, 50);
+            },
+          },
+        ]
+      );
+      return;
+    }
+
     setTimeout(() => {
       router.push("/afib-measure" as any);
     }, 50);

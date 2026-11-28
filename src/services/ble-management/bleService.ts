@@ -308,6 +308,9 @@ class HuyWatchBleService {
 
       if (command.includes('WORKOUT_START') || command.includes('WORKOUT_STOP')) {
         this.lastBleWorkoutSteps = null;
+        if (command.includes('WORKOUT_STOP')) {
+          useWorkoutEngineStore.getState().setWatchWorkoutDetected(false);
+        }
       }
       if (command === BLE_SOS_COMMAND_CANCEL) {
         void this.clearEmergency();
@@ -545,6 +548,8 @@ class HuyWatchBleService {
                 }
               } else if (workoutEngine.status === 'IDLE' || workoutEngine.status === 'COMPLETED') {
                 this.lastBleWorkoutSteps = null;
+                // Đồng hồ vẫn đang phát gói W:... dù app ở IDLE -> đánh dấu để hiện banner cho người dùng tắt nhanh
+                workoutEngine.setWatchWorkoutDetected(true);
               }
             }
           }
@@ -585,6 +590,10 @@ class HuyWatchBleService {
     for (const line of lines) {
       if (line.startsWith(BLE_SOS_PREFIX)) {
         this.handleEmergencyLine(line);
+        continue;
+      }
+      if (line.startsWith("ACK:WORKOUT_STOP")) {
+        useWorkoutEngineStore.getState().setWatchWorkoutDetected(false);
         continue;
       }
       if (line.startsWith("CMD:")) {

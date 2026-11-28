@@ -225,9 +225,23 @@
     "finish": "Hoàn tất",
     "screenLocked": "Màn hình đang khóa",
     "tapToUnlock": "Chạm vào đây để mở khóa",
-    "exitTitle": "Dừng buổi tập?",
-    "exitMessage": "Bạn có chắc chắn muốn thoát khỏi phiên tập hiện tại không? Số liệu buổi tập sẽ không được lưu nếu chưa kết thúc.",
-    "keepGoing": "Tiếp tục tập"
+    "exitTitle": "Rời màn hình tập?",
+    "exitMessage": "Bạn có thể thu nhỏ để buổi tập tiếp tục chạy nền (hiện thanh trạng thái trên ứng dụng), hoặc thoát hẳn và hủy buổi tập hiện tại.",
+    "keepGoing": "Ở lại",
+    "minimizeAndKeepRunning": "Thu nhỏ (chạy nền)"
+  },
+  "activeBanner": {
+    "pausedTag": "Đang tạm dừng",
+    "watchTag": "Trên đồng hồ",
+    "watchOnlyTitle": "Đang ở chế độ luyện tập",
+    "watchOnlyHint": "Đồng hồ đang tập • chạm Tắt để dừng",
+    "tapToReturn": "Chạm để quay lại buổi tập",
+    "stopShort": "Kết thúc",
+    "stopCta": "Tắt chế độ tập",
+    "stopWatchTitle": "Tắt chế độ tập trên đồng hồ?",
+    "stopWatchMessage": "Đồng hồ vẫn đang ở chế độ luyện tập. Gửi lệnh dừng để kết thúc và cho phép đo tầm soát trở lại?",
+    "finishTitle": "Kết thúc buổi tập?",
+    "finishMessage": "Lưu kết quả buổi tập hiện tại và tắt chế độ luyện tập trên đồng hồ?"
   },
   "summary": {
     "details": "Chi tiết tập luyện",

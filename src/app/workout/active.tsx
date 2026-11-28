@@ -1216,24 +1216,36 @@ export default function ActiveWorkoutScreen() {
               {t('active.exitMessage')}
             </Text>
 
-            <View className="flex-row gap-3">
-              <Pressable
-                onPress={() => setShowExitConfirm(false)}
-                className="flex-1 py-3 rounded-2xl bg-slate-100 active:bg-slate-200 items-center justify-center"
-              >
-                <Text className="text-slate-700 font-semibold">{t('active.keepGoing')}</Text>
-              </Pressable>
-
+            <View className="gap-2.5">
               <Pressable
                 onPress={() => {
                   setShowExitConfirm(false);
-                  resetWorkout();
                   router.back();
                 }}
-                className="flex-1 py-3 rounded-2xl bg-red-600 active:bg-red-700 items-center justify-center"
+                className="w-full py-3 rounded-2xl bg-emerald-600 active:bg-emerald-700 items-center justify-center"
               >
-                <Text className="text-white font-bold">{t('common.exit')}</Text>
+                <Text className="text-white font-bold">{t('active.minimizeAndKeepRunning')}</Text>
               </Pressable>
+
+              <View className="flex-row gap-3">
+                <Pressable
+                  onPress={() => setShowExitConfirm(false)}
+                  className="flex-1 py-3 rounded-2xl bg-slate-100 active:bg-slate-200 items-center justify-center"
+                >
+                  <Text className="text-slate-700 font-semibold">{t('active.keepGoing')}</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    setShowExitConfirm(false);
+                    resetWorkout();
+                    router.back();
+                  }}
+                  className="flex-1 py-3 rounded-2xl bg-red-600 active:bg-red-700 items-center justify-center"
+                >
+                  <Text className="text-white font-bold">{t('common.exit')}</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
         </View>

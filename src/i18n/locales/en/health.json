@@ -125,11 +125,15 @@
     "workoutPaused": {
       "title": "AFib screening paused",
       "cardMessage": "You are in a workout session. To ensure clinical accuracy and avoid false alerts caused by muscle movement, AFib screening is paused during exercise. Please finish your workout before measuring.",
-      "measureMessage": "AFib screening is paused during exercise to ensure clinical accuracy and avoid false alerts. Please finish your workout before measuring."
+      "measureMessage": "AFib screening is paused during exercise to ensure clinical accuracy and avoid false alerts. Please finish your workout before measuring.",
+      "openWorkout": "Open workout",
+      "stopWatchWorkout": "Stop workout mode"
     },
     "cooldown": {
-      "title": "Heart recovery time (10 minutes)",
-      "message": "You just finished a workout. To let your heart rate settle and avoid false alerts from post-exercise sinus recovery, please sit and rest for another {{time}} before starting AFib screening."
+      "title": "Post-workout warning",
+      "message": "You just finished a workout. To let your heart rate settle and avoid false alerts from post-exercise sinus recovery, resting quietly for another {{time}} is recommended before AFib screening.",
+      "warningMessage": "You just finished a workout (recommended rest: {{time}} left). Elevated post-exercise heart rate may affect accuracy, but you can still continue measuring right away if you wish.",
+      "continueMeasure": "Continue measuring"
     },
     "card": {
       "badge": {

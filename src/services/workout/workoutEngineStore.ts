@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { createMMKV } from 'react-native-mmkv';
 import {
   Exercise,
   WorkoutTargetType,
@@ -16,6 +17,58 @@ import {
   evaluateHeartRateZone,
   getTotalHrZoneSeconds,
 } from './heartRateZones';
+
+const runtimeStorage = createMMKV({
+  id: 'healthsense-workout-storage',
+});
+
+const ACTIVE_RUNTIME_STORAGE_KEY = 'workout_active_runtime_v1';
+const MAX_RESTORE_AGE_MS = 6 * 60 * 60 * 1000; // 6 giờ
+
+interface PersistedWorkoutRuntime {
+  status: 'ACTIVE' | 'PAUSED' | 'IDLE';
+  exercise: Exercise | null;
+  targetType: WorkoutTargetType;
+  targetValue: number;
+  pauseOnTarget: boolean;
+  hasAutoPausedForTarget: boolean;
+  elapsedSeconds: number;
+  currentCalories: number;
+  totalCalories: number;
+  currentHeartRate: number;
+  avgHeartRate?: number;
+  maxHeartRate?: number;
+  hrZoneSeconds: HrZoneSeconds;
+  currentDistanceKm: number;
+  currentSpeedKmh: number;
+  currentSteps: number;
+  currentCadenceSpm: number;
+  currentSet: number;
+  completedSets: number;
+  userWeightKg: number;
+  userHeightCm: number;
+  userAge: number;
+  userGender: 'MALE' | 'FEMALE';
+  startedAt: number | null;
+  lastTickAt: number;
+  lastWorkoutEndedAt: number | null;
+}
+
+const savePersistedRuntime = (snapshot: PersistedWorkoutRuntime) => {
+  try {
+    runtimeStorage.set(ACTIVE_RUNTIME_STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {}
+};
+
+const loadPersistedRuntime = (): PersistedWorkoutRuntime | null => {
+  try {
+    const raw = runtimeStorage.getString(ACTIVE_RUNTIME_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as PersistedWorkoutRuntime;
+  } catch {
+    return null;
+  }
+};
 
 // Decouple bleService to avoid require cycle (bleService <-> workoutEngineStore)
 const sendBleWorkoutCommand = (cmd: string) => {
@@ -82,6 +135,9 @@ interface WorkoutEngineState {
   endedAt: number | null;
   lastCompletedSession: WorkoutSession | null;
   lastWorkoutEndedAt: number | null;
+  /** True khi đồng hồ vẫn gửi gói W:... (đang ở MODE_WORKOUT) dù app đang IDLE */
+  watchWorkoutDetected: boolean;
+  hasRehydrated: boolean;
 
   // Actions
   setupWorkout: (
@@ -100,6 +156,10 @@ interface WorkoutEngineState {
   finishWorkout: () => WorkoutSession | null;
   resetWorkout: () => void;
   clearCooldown: () => void;
+  setWatchWorkoutDetected: (active: boolean) => void;
+  stopWatchWorkout: () => void;
+  persistRuntimeSnapshot: () => void;
+  rehydrateWorkoutState: () => void;
   toggleScreenLock: () => void;
   completeSetAndRest: (restDurationSec?: number) => void;
   skipRest: () => void;
@@ -157,6 +217,8 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
   endedAt: null,
   lastCompletedSession: null,
   lastWorkoutEndedAt: null,
+  watchWorkoutDetected: false,
+  hasRehydrated: false,
 
   setupWorkout: (
     exercise,
@@ -268,7 +330,9 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
     set({
       status: 'ACTIVE',
       startedAt: get().startedAt || now,
+      watchWorkoutDetected: false,
     });
+    get().persistRuntimeSnapshot();
 
     // Chỉ gửi CMD:WORKOUT_START khi bắt đầu buổi tập mới (tránh reset bước chân lúc Resume)
     if (sendStartBleCmd) {
@@ -379,6 +443,11 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
         currentCadenceSpm: finalCadence,
       });
 
+      // Lưu snapshot vào MMKV mỗi 5 giây để không mất trạng thái khi đóng/mở lại app
+      if (nextSeconds % 5 === 0) {
+        get().persistRuntimeSnapshot();
+      }
+
       // Check target goal completion for automatic pause ONCE if requested (avoid infinite pause after Resume)
       const { pauseOnTarget, hasAutoPausedForTarget, targetType, targetValue } = get();
       if (pauseOnTarget && !hasAutoPausedForTarget && targetType !== 'NONE' && targetValue > 0) {
@@ -404,6 +473,7 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       restIntervalTimer = null;
     }
     set({ status: 'PAUSED' });
+    get().persistRuntimeSnapshot();
     sendBleWorkoutCommand('CMD:WORKOUT_PAUSE');
   },
 
@@ -488,7 +558,9 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       endedAt,
       lastWorkoutEndedAt: endedAt, // Starts 10-minute cardiac stabilization cooldown
       lastCompletedSession: session,
+      watchWorkoutDetected: false,
     });
+    get().persistRuntimeSnapshot();
 
     return session;
   },
@@ -540,11 +612,137 @@ export const useWorkoutEngineStore = create<WorkoutEngineState>((set, get) => ({
       lastBleStepSyncAt: 0,
       startedAt: null,
       endedAt: null,
+      watchWorkoutDetected: false,
     });
+    get().persistRuntimeSnapshot();
   },
 
   clearCooldown: () => {
     set({ lastWorkoutEndedAt: null });
+    get().persistRuntimeSnapshot();
+  },
+
+  setWatchWorkoutDetected: (active: boolean) => {
+    if (get().watchWorkoutDetected !== active) {
+      set({ watchWorkoutDetected: active });
+    }
+  },
+
+  stopWatchWorkout: () => {
+    sendBleWorkoutCommand('CMD:WORKOUT_STOP');
+    const now = Date.now();
+    set({
+      watchWorkoutDetected: false,
+      lastWorkoutEndedAt: now,
+    });
+    get().persistRuntimeSnapshot();
+  },
+
+  persistRuntimeSnapshot: () => {
+    const s = get();
+    const persistedStatus: 'ACTIVE' | 'PAUSED' | 'IDLE' =
+      s.status === 'ACTIVE' || s.status === 'PAUSED' ? s.status : 'IDLE';
+    savePersistedRuntime({
+      status: persistedStatus,
+      exercise: persistedStatus === 'IDLE' ? null : s.exercise,
+      targetType: s.targetType,
+      targetValue: s.targetValue,
+      pauseOnTarget: s.pauseOnTarget,
+      hasAutoPausedForTarget: s.hasAutoPausedForTarget,
+      elapsedSeconds: s.elapsedSeconds,
+      currentCalories: s.currentCalories,
+      totalCalories: s.totalCalories,
+      currentHeartRate: s.currentHeartRate,
+      avgHeartRate: s.avgHeartRate,
+      maxHeartRate: s.maxHeartRate,
+      hrZoneSeconds: s.hrZoneSeconds,
+      currentDistanceKm: s.currentDistanceKm,
+      currentSpeedKmh: s.currentSpeedKmh,
+      currentSteps: s.currentSteps,
+      currentCadenceSpm: s.currentCadenceSpm,
+      currentSet: s.currentSet,
+      completedSets: s.completedSets,
+      userWeightKg: s.userWeightKg,
+      userHeightCm: s.userHeightCm,
+      userAge: s.userAge,
+      userGender: s.userGender,
+      startedAt: s.startedAt,
+      lastTickAt: Date.now(),
+      lastWorkoutEndedAt: s.lastWorkoutEndedAt,
+    });
+  },
+
+  rehydrateWorkoutState: () => {
+    if (get().hasRehydrated) return;
+    set({ hasRehydrated: true });
+    const saved = loadPersistedRuntime();
+    if (!saved) return;
+
+    const now = Date.now();
+    const validCooldown =
+      saved.lastWorkoutEndedAt && now - saved.lastWorkoutEndedAt < AFIB_POST_WORKOUT_COOLDOWN_MS
+        ? saved.lastWorkoutEndedAt
+        : null;
+
+    if (
+      (saved.status === 'ACTIVE' || saved.status === 'PAUSED') &&
+      saved.exercise &&
+      now - saved.lastTickAt < MAX_RESTORE_AGE_MS
+    ) {
+      const extraSec =
+        saved.status === 'ACTIVE'
+          ? Math.max(0, Math.floor((now - saved.lastTickAt) / 1000))
+          : 0;
+      const met = saved.exercise.met || 4.0;
+      const extraActiveCal = extraSec > 0 ? (met * (saved.userWeightKg || 65) * extraSec) / 3600 : 0;
+      const nextActiveCal = Math.round(((saved.currentCalories || 0) + extraActiveCal) * 10) / 10;
+      const nextTotalCal = Math.round(((saved.totalCalories || 0) + extraActiveCal) * 10) / 10;
+
+      if (saved.avgHeartRate && saved.avgHeartRate > 0) {
+        heartRateSamples = [saved.avgHeartRate];
+      }
+
+      set({
+        status: saved.status,
+        exercise: saved.exercise,
+        targetType: saved.targetType || 'NONE',
+        targetValue: saved.targetValue || 0,
+        pauseOnTarget: Boolean(saved.pauseOnTarget),
+        hasAutoPausedForTarget: Boolean(saved.hasAutoPausedForTarget),
+        elapsedSeconds: (saved.elapsedSeconds || 0) + extraSec,
+        currentCalories: nextActiveCal,
+        totalCalories: Math.max(nextTotalCal, nextActiveCal),
+        currentHeartRate: saved.currentHeartRate || 0,
+        avgHeartRate: saved.avgHeartRate,
+        maxHeartRate: saved.maxHeartRate,
+        hrZoneSeconds:
+          Array.isArray(saved.hrZoneSeconds) && saved.hrZoneSeconds.length === 5
+            ? (saved.hrZoneSeconds as HrZoneSeconds)
+            : ([...EMPTY_HR_ZONE_SECONDS] as HrZoneSeconds),
+        currentDistanceKm: saved.currentDistanceKm || 0,
+        currentSpeedKmh: saved.currentSpeedKmh || 0,
+        currentSteps: saved.currentSteps || 0,
+        currentCadenceSpm: saved.currentCadenceSpm || 0,
+        currentSet: saved.currentSet || 1,
+        completedSets: saved.completedSets || 0,
+        userWeightKg: saved.userWeightKg || 65,
+        userHeightCm: saved.userHeightCm || 170,
+        userAge: saved.userAge || 25,
+        userGender: saved.userGender || 'MALE',
+        startedAt: saved.startedAt || now,
+        lastWorkoutEndedAt: validCooldown,
+      });
+
+      if (saved.status === 'ACTIVE') {
+        // Khôi phục bộ đếm mà không gửi lại CMD:WORKOUT_START (tránh reset bước chân trên đồng hồ)
+        get().startActiveWorkout(false);
+      }
+      return;
+    }
+
+    if (validCooldown) {
+      set({ lastWorkoutEndedAt: validCooldown });
+    }
   },
 
   toggleScreenLock: () => {
@@ -805,10 +1003,15 @@ export interface AFibScreeningAvailability {
  * and post-exercise 10-minute stabilization cooldown.
  */
 export const getAFibScreeningAvailability = (): AFibScreeningAvailability => {
-  const { status, lastWorkoutEndedAt } = useWorkoutEngineStore.getState();
+  const { status, lastWorkoutEndedAt, watchWorkoutDetected } = useWorkoutEngineStore.getState();
 
-  // 1. In workout: strictly blocked
-  if (status === 'COUNTDOWN' || status === 'ACTIVE' || status === 'PAUSED') {
+  // 1. In workout (app or watch): strictly blocked until workout is stopped
+  if (
+    status === 'COUNTDOWN' ||
+    status === 'ACTIVE' ||
+    status === 'PAUSED' ||
+    watchWorkoutDetected
+  ) {
     return {
       canScreen: false,
       reason: 'WORKOUT_IN_PROGRESS',
@@ -819,7 +1022,7 @@ export const getAFibScreeningAvailability = (): AFibScreeningAvailability => {
     };
   }
 
-  // 2. 10-minute post-exercise recovery cooldown
+  // 2. 10-minute post-exercise recovery window (warning only — user may still choose to proceed)
   if (lastWorkoutEndedAt) {
     const elapsedMs = Date.now() - lastWorkoutEndedAt;
     if (elapsedMs < AFIB_POST_WORKOUT_COOLDOWN_MS) {
@@ -828,7 +1031,7 @@ export const getAFibScreeningAvailability = (): AFibScreeningAvailability => {
       const seconds = remainingSeconds % 60;
       const formattedRemainingTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
       return {
-        canScreen: false,
+        canScreen: true,
         reason: 'COOLDOWN_ACTIVE',
         remainingSeconds,
         formattedRemainingTime,

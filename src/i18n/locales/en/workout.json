@@ -225,9 +225,23 @@
     "finish": "Finish",
     "screenLocked": "Screen locked",
     "tapToUnlock": "Tap here to unlock",
-    "exitTitle": "Stop this workout?",
-    "exitMessage": "Are you sure you want to leave the current session? Workout data will not be saved unless you finish it.",
-    "keepGoing": "Keep going"
+    "exitTitle": "Leave workout screen?",
+    "exitMessage": "You can minimize to keep the workout running in the background (with a live status bar), or exit and discard the current session.",
+    "keepGoing": "Stay",
+    "minimizeAndKeepRunning": "Minimize (keep running)"
+  },
+  "activeBanner": {
+    "pausedTag": "Paused",
+    "watchTag": "On watch",
+    "watchOnlyTitle": "Workout mode active",
+    "watchOnlyHint": "Watch is in workout mode • tap Stop to end",
+    "tapToReturn": "Tap to return to workout",
+    "stopShort": "End",
+    "stopCta": "Stop workout mode",
+    "stopWatchTitle": "Stop workout mode on watch?",
+    "stopWatchMessage": "Your watch is still in workout mode. Send the stop command to finish it and re-enable AFib screening?",
+    "finishTitle": "Finish workout?",
+    "finishMessage": "Save your current workout session and stop workout mode on the watch?"
   },
   "summary": {
     "details": "Workout details",

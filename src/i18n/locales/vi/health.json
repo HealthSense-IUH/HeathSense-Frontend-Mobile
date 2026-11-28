@@ -125,11 +125,15 @@
     "workoutPaused": {
       "title": "Tạm dừng đo Rung nhĩ",
       "cardMessage": "Bạn đang trong phiên tập luyện thể dục. Để đảm bảo độ chính xác y khoa và tránh cảnh báo giả do rung lắc cơ bắp, chức năng đo AFib tạm dừng trong lúc tập. Vui lòng hoàn thành buổi tập trước khi đo.",
-      "measureMessage": "Chức năng đo Rung nhĩ (AFib) tạm dừng trong lúc vận động để đảm bảo độ chính xác y khoa và tránh cảnh báo sai. Vui lòng hoàn thành buổi tập thể dục trước khi đo."
+      "measureMessage": "Chức năng đo Rung nhĩ (AFib) tạm dừng trong lúc vận động để đảm bảo độ chính xác y khoa và tránh cảnh báo sai. Vui lòng hoàn thành buổi tập thể dục trước khi đo.",
+      "openWorkout": "Mở buổi tập",
+      "stopWatchWorkout": "Tắt chế độ tập"
     },
     "cooldown": {
-      "title": "Thời gian phục hồi tim (10 phút)",
-      "message": "Bạn vừa hoàn thành buổi tập thể dục. Để nhịp tim ổn định và tránh cảnh báo sai do nhịp xoang phục hồi sau gắng sức, vui lòng ngồi nghỉ tĩnh thêm {{time}} trước khi bắt đầu đo tầm soát Rung nhĩ (AFib)."
+      "title": "Cảnh báo sau khi tập luyện",
+      "message": "Bạn vừa hoàn thành buổi tập thể dục. Để nhịp tim ổn định và tránh cảnh báo sai do nhịp xoang phục hồi sau gắng sức, khuyến nghị ngồi nghỉ tĩnh thêm {{time}} trước khi đo tầm soát Rung nhĩ (AFib).",
+      "warningMessage": "Bạn vừa tập xong (khuyến nghị nghỉ thêm {{time}}). Nhịp tim sau gắng sức có thể chưa ổn định và dễ gây cảnh báo sai, nhưng bạn vẫn có thể tiếp tục đo ngay nếu muốn.",
+      "continueMeasure": "Tiếp tục đo"
     },
     "card": {
       "badge": {

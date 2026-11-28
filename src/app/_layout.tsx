@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BLEProvider } from '@/context/BLEContext';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { useAuthStore } from '@/services/authentication/authStore';
+import { useWorkoutEngineStore } from '@/services/workout/workoutEngineStore';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/utils/queryClient';
 import { THEME } from '@/constants/theme';
 import { EmergencyAlertOverlay } from '@/components/features/emergency/EmergencyAlertOverlay';
+import { ActiveWorkoutBanner } from '@/components/features/workout/ActiveWorkoutBanner';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
 import '@/services/notifee-management/notifeeForegroundService';
 import '@/global.css';
@@ -21,10 +23,23 @@ export default function RootLayout() {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const isInitialized = useAuthStore((state) => state.isInitialized);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const rehydrateWorkoutState = useWorkoutEngineStore((state) => state.rehydrateWorkoutState);
+  const persistRuntimeSnapshot = useWorkoutEngineStore((state) => state.persistRuntimeSnapshot);
 
   useEffect(() => {
     initializeAuth();
-  }, [initializeAuth]);
+    rehydrateWorkoutState();
+  }, [initializeAuth, rehydrateWorkoutState]);
+
+  // Lưu ngay trạng thái luyện tập vào MMKV khi app chuyển xuống nền
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        persistRuntimeSnapshot();
+      }
+    });
+    return () => sub.remove();
+  }, [persistRuntimeSnapshot]);
 
   // Khi phiên hết hạn / bị xóa trên Redis -> onAuthFailed set isAuthenticated=false -> đẩy ngay về màn đăng nhập
   useEffect(() => {
@@ -69,6 +84,7 @@ export default function RootLayout() {
                     <Stack.Screen name="workout/active" dangerouslySingular={true} />
                     <Stack.Screen name="workout/summary" dangerouslySingular={true} />
                   </Stack>
+                  <ActiveWorkoutBanner />
                   <EmergencyAlertOverlay />
                 </View>
               </AppErrorBoundary>

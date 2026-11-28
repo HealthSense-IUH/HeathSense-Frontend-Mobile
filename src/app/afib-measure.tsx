@@ -113,16 +113,18 @@ export default function AFibMeasureScreen() {
 
   const workoutStatus = useWorkoutEngineStore((state) => state.status);
   const lastWorkoutEndedAt = useWorkoutEngineStore((state) => state.lastWorkoutEndedAt);
+  const watchWorkoutDetected = useWorkoutEngineStore((state) => state.watchWorkoutDetected);
+  const stopWatchWorkout = useWorkoutEngineStore((state) => state.stopWatchWorkout);
   const [availability, setAvailability] = useState(() => getAFibScreeningAvailability());
 
   useEffect(() => {
     const check = () => setAvailability(getAFibScreeningAvailability());
     check();
     const current = getAFibScreeningAvailability();
-    if (current.canScreen) return;
+    if (!current.reason) return;
     const interval = setInterval(check, 1000);
     return () => clearInterval(interval);
-  }, [workoutStatus, lastWorkoutEndedAt]);
+  }, [workoutStatus, lastWorkoutEndedAt, watchWorkoutDetected]);
 
   const [countdown, setCountdown] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(AFIB_MEASUREMENT_SECONDS);
@@ -222,27 +224,8 @@ export default function AFibMeasureScreen() {
     }
   };
 
-  const startCountdown = () => {
-    if (isCountingDownRef.current || isRecording || isAnalyzing) return;
-    const current = getAFibScreeningAvailability();
-    if (!current.canScreen) {
-      if (current.reason === 'WORKOUT_IN_PROGRESS') {
-        Alert.alert(
-          t('screening.workoutPaused.title'),
-          t('screening.workoutPaused.measureMessage'),
-          [{ text: t('screening.understood') }]
-        );
-      } else if (current.reason === 'COOLDOWN_ACTIVE') {
-        Alert.alert(
-          t('screening.cooldown.title'),
-          t('screening.cooldown.message', { time: current.formattedRemainingTime }),
-          [{ text: t('screening.understood') }]
-        );
-      }
-      return;
-    }
-
-    if (!isConnected) return;
+  const beginCountdownFlow = () => {
+    if (isCountingDownRef.current || isRecording || isAnalyzing || !isConnected) return;
 
     clearAllCountdownTimeouts();
     isCountingDownRef.current = true;
@@ -267,6 +250,52 @@ export default function AFibMeasureScreen() {
     }, 3000);
 
     countdownTimeoutsRef.current = [t2, t1, tStart];
+  };
+
+  const startCountdown = () => {
+    if (isCountingDownRef.current || isRecording || isAnalyzing) return;
+    const current = getAFibScreeningAvailability();
+    if (!current.canScreen && current.reason === 'WORKOUT_IN_PROGRESS') {
+      const hasAppWorkout =
+        workoutStatus === 'ACTIVE' || workoutStatus === 'PAUSED' || workoutStatus === 'COUNTDOWN';
+      Alert.alert(
+        t('screening.workoutPaused.title'),
+        t('screening.workoutPaused.measureMessage'),
+        [
+          { text: t('screening.understood'), style: 'cancel' },
+          hasAppWorkout
+            ? {
+                text: t('screening.workoutPaused.openWorkout'),
+                onPress: () => safeRouter.navigate('/workout/active' as any),
+              }
+            : {
+                text: t('screening.workoutPaused.stopWatchWorkout'),
+                style: 'destructive',
+                onPress: () => stopWatchWorkout(),
+              },
+        ]
+      );
+      return;
+    }
+
+    if (!isConnected) return;
+
+    if (current.reason === 'COOLDOWN_ACTIVE') {
+      Alert.alert(
+        t('screening.cooldown.title'),
+        t('screening.cooldown.warningMessage', { time: current.formattedRemainingTime }),
+        [
+          { text: t('common:actions.cancel'), style: 'cancel' },
+          {
+            text: t('screening.cooldown.continueMeasure'),
+            onPress: () => beginCountdownFlow(),
+          },
+        ]
+      );
+      return;
+    }
+
+    beginCountdownFlow();
   };
 
   const handleManualUpload = async () => {
@@ -776,13 +805,21 @@ export default function AFibMeasureScreen() {
             ) : (
               /* Stitch Gradient 3-tone CTA Button */
               <LinearGradient
-                colors={!availability.canScreen ? ['#94A3B8', '#64748B', '#475569'] : ['#6CA3FA', '#4D8BF5', '#3B82F6']}
+                colors={
+                  !availability.canScreen
+                    ? ['#94A3B8', '#64748B', '#475569']
+                    : availability.reason === 'COOLDOWN_ACTIVE'
+                    ? ['#F59E0B', '#D97706', '#B45309']
+                    : ['#6CA3FA', '#4D8BF5', '#3B82F6']
+                }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={{
                   borderRadius: 16,
                   boxShadow: !availability.canScreen
                     ? '0px 8px 18px rgba(100, 116, 139, 0.35)'
+                    : availability.reason === 'COOLDOWN_ACTIVE'
+                    ? '0px 8px 18px rgba(217, 119, 6, 0.32)'
                     : '0px 8px 18px rgba(59, 130, 246, 0.35)',
                   opacity: !isConnected || countdown !== null || isAnalyzing || !availability.canScreen ? 0.75 : 1,
                 }}
@@ -802,9 +839,7 @@ export default function AFibMeasureScreen() {
                     />
                   </Svg>
                   <Text className="text-white font-bold text-base tracking-wide">
-                    {availability.reason === 'COOLDOWN_ACTIVE'
-                      ? t('measure.cta.cooldown', { time: availability.formattedRemainingTime })
-                      : availability.reason === 'WORKOUT_IN_PROGRESS'
+                    {availability.reason === 'WORKOUT_IN_PROGRESS'
                       ? t('measure.cta.workout')
                       : isAnalyzing
                       ? t('measure.cta.processing')
@@ -815,7 +850,7 @@ export default function AFibMeasureScreen() {
             )}
 
             {/* Workout / Cooldown Warning Banner & Alternative Spot Check CTA */}
-            {measureMode === 'afib' && !availability.canScreen ? (
+            {measureMode === 'afib' && (!availability.canScreen || availability.reason === 'COOLDOWN_ACTIVE') ? (
               <View className="mt-3">
                 <View className="flex-row items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-50/90 border border-amber-200/80 shadow-xs">
                   <AlertTriangle color="#D97706" size={15} />
