@@ -13,6 +13,8 @@ export const BLE_SOS_PREFIX = "SOS:";
 
 export const BATTERY_SERVICE_UUID = "180f";
 export const BATTERY_LEVEL_CHARACTERISTIC_UUID = "2a19";
+export const STANDARD_HRM_SERVICE_UUID = "180d";
+export const STANDARD_HRM_CHARACTERISTIC_UUID = "2a37";
 export const BATTERY_READ_INTERVAL_MS = 5 * 60 * 1000;
 
 export const HUY_WATCH_NOTIFICATION_ID = "huywatch_service";

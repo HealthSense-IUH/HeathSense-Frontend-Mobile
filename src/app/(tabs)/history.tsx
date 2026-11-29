@@ -24,6 +24,7 @@ import {
 } from '@/constants/healthRecords';
 import { formatRecordDate } from '@/utils/formatters';
 import { PredictionBadge } from '@/components/features/health/PredictionBadge';
+import { PendingPpgBanner } from '@/components/features/health/PendingPpgBanner';
 import { IllustratedEmptyState, LifestyleStripBanner } from '@/components/illustrations/LifestyleShowcase';
 import type { HealthRecordResponse } from '@/types/health-records';
 
@@ -103,6 +104,7 @@ export default function HistoryTab() {
 
   const header = (
     <View style={{ gap: 12 }} className="mb-3">
+      <PendingPpgBanner onUploaded={() => void refetch()} />
       <LifestyleStripBanner
         art="seniorsMorning"
         tone="lavender"

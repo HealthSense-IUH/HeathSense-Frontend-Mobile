@@ -445,6 +445,18 @@
     "invalidPresignedUrl": "The returned presigned URL is invalid.",
     "uploadFailed": "Upload to S3 failed with HTTP status {{status}}. Details: {{detail}}",
     "analysisTimeout": "Timed out waiting for AI analysis.",
-    "analysisFailed": "The server reported that AI analysis failed."
+    "analysisFailed": "The server reported that AI analysis failed.",
+    "pending": {
+      "titleSingle": "1 saved 72s AFib recording waiting to upload",
+      "titleMultiple": "{{count}} saved 72s AFib recordings waiting to upload",
+      "savedHint": "Your recording from {{time}} is safely stored offline. Tap retry to upload it for AI analysis.",
+      "retryCta": "Retry upload",
+      "retrying": "Retrying upload...",
+      "retryFailedTitle": "Still unable to upload",
+      "retryFailedMessage": "Could not reach the server yet. Your recording remains safely stored on this device.",
+      "discardTitle": "Discard saved recording?",
+      "discardMessage": "This unsent 72-second PPG recording will be deleted from your device and cannot be recovered.",
+      "discardConfirm": "Discard"
+    }
   }
 }

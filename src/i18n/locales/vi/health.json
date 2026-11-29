@@ -445,6 +445,18 @@
     "invalidPresignedUrl": "Presigned URL trả về không hợp lệ.",
     "uploadFailed": "Upload file lên S3 thất bại với mã HTTP: {{status}}. Chi tiết: {{detail}}",
     "analysisTimeout": "Quá thời gian chờ AI phân tích (Timeout).",
-    "analysisFailed": "Backend báo lỗi phân tích AI thất bại."
+    "analysisFailed": "Backend báo lỗi phân tích AI thất bại.",
+    "pending": {
+      "titleSingle": "Có 1 bản đo AFib 72s đang lưu tạm trên máy",
+      "titleMultiple": "Có {{count}} bản đo AFib 72s đang lưu tạm trên máy",
+      "savedHint": "Dữ liệu đo lúc {{time}} vẫn an toàn sau khi mất mạng. Nhấn thử tải lên lại để AI phân tích.",
+      "retryCta": "Thử tải lên lại",
+      "retrying": "Đang tải lên lại...",
+      "retryFailedTitle": "Chưa thể tải lên",
+      "retryFailedMessage": "Vẫn chưa có kết nối tới máy chủ. Bản đo của bạn vẫn được giữ an toàn trên máy.",
+      "discardTitle": "Xóa bản đo tạm?",
+      "discardMessage": "Bản đo PPG 72 giây chưa được gửi phân tích sẽ bị xóa khỏi máy và không thể khôi phục.",
+      "discardConfirm": "Xóa bản tạm"
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { getLiveVitals } from "@/utils/livePpg";
+import type { WearableAdapterId, WearableCapabilities } from "./adapters/wearableAdapter";
 import type { KnownBleDevice } from "./bleStorage";
 import type { PpgSample } from "../ppg-management/ppgRecorder";
 
@@ -20,6 +21,8 @@ export type BleEmergencyType = "FALL" | "SYNCOPE" | "CARDIAC" | "EMERGENCY";
 type BleState = {
     knownDevice: KnownBleDevice | null;
     connectedDeviceId: string | null;
+    activeAdapterId: WearableAdapterId | null;
+    activeCapabilities: WearableCapabilities | null;
     status: BleConnectionStatus;
     isInitialized: boolean;
     negotiatedMtu: number | null;
@@ -60,6 +63,10 @@ type BleState = {
     setNegotiatedMtu: (mtu: number | null) => void;
     setStatus: (status: BleConnectionStatus, errorMessage?: string | null) => void;
     setConnectedDevice: (deviceId: string | null) => void;
+    setActiveAdapter: (
+        adapterId: WearableAdapterId | null,
+        capabilities: WearableCapabilities | null,
+    ) => void;
     setBatteryLevel: (batteryLevel: number | null) => void;
     setHealthData: (payload: {
         bpm: number;
@@ -106,6 +113,8 @@ type BleState = {
 export const useBleStore = create<BleState>((set) => ({
     knownDevice: null,
     connectedDeviceId: null,
+    activeAdapterId: null,
+    activeCapabilities: null,
     status: "idle",
     isInitialized: false,
     negotiatedMtu: null,
@@ -149,7 +158,10 @@ export const useBleStore = create<BleState>((set) => ({
         set({
         connectedDeviceId,
         lastConnectedAt: connectedDeviceId ? Date.now() : null,
+        ...(connectedDeviceId ? {} : { activeAdapterId: null, activeCapabilities: null }),
         }),
+    setActiveAdapter: (activeAdapterId, activeCapabilities) =>
+        set({ activeAdapterId, activeCapabilities }),
     setBatteryLevel: (batteryLevel) => set({ batteryLevel }),
     setHealthData: ({ bpm, spo2, receivedAt = Date.now() }) =>
         set((state) => ({

@@ -1,8 +1,10 @@
 import { createMMKV } from "react-native-mmkv";
+import type { WearableAdapterId } from "./adapters/wearableAdapter";
 
 export type KnownBleDevice = {
     id: string;
     name?: string | null;
+    adapterId?: WearableAdapterId;
     connectedAt: number;
 }
 

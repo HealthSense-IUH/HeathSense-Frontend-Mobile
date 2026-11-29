@@ -19,16 +19,11 @@ import {
   BATTERY_READ_INTERVAL_MS,
   BLE_SOS_COMMAND_CANCEL,
   BLE_SOS_COMMAND_TEST,
-  BLE_SOS_PREFIX,
   DIRECT_CONNECT_TIMEOUT_MS,
   DIRECT_RECONNECT_DELAY_MS,
   HUY_WATCH_CHANNEL_ID,
-  HUY_WATCH_CHARACTERISTIC_UUID,
-  HUY_WATCH_WRITE_CHARACTERISTIC_UUID,
-  HUY_WATCH_REPORT_CHARACTERISTIC_UUID,
   HUY_WATCH_DEVICE_NAME,
   HUY_WATCH_NOTIFICATION_ID,
-  HUY_WATCH_SERVICE_UUID,
   HUY_WATCH_SOS_CHANNEL_ID,
   HUY_WATCH_SOS_INFO_NOTIFICATION_ID,
   HUY_WATCH_SOS_NOTIFICATION_ID,
@@ -38,6 +33,14 @@ import {
   REQUESTED_BLE_MTU,
   STORE_HEALTH_UPDATE_INTERVAL_MS,
 } from "./bleConstants";
+import {
+  matchDiscoveryAdapter,
+  resolveAdapterForServices,
+} from "./adapters/adapterRegistry";
+import type {
+  WearableAdapter,
+  WearablePacketEvent,
+} from "./adapters/wearableAdapter";
 import { bleStorage, KnownBleDevice } from "./bleStorage";
 import { useBleStore, BleEmergencyType } from "./bleStore";
 import { useWorkoutEngineStore } from "@/services/workout/workoutEngineStore";
@@ -52,9 +55,6 @@ type ConnectOptions = {
 
 const normalize = (value?: string | null) => (value ?? "").toLowerCase();
 
-const matchesUuid = (a?: string | null, b?: string | null) =>
-  normalize(a).replace(/-/g, "") === normalize(b).replace(/-/g, "");
-
 const getPeripheralName = (peripheral: BleDiscoverPeripheralEvent) =>
   peripheral.name || peripheral.advertising?.localName || null;
 
@@ -63,14 +63,30 @@ const isTargetPeripheral = (
   knownDevice: KnownBleDevice | null,
 ) => {
   const deviceName = getPeripheralName(peripheral);
-  const serviceUUIDs = peripheral.advertising?.serviceUUIDs ?? [];
 
   return (
     normalize(peripheral.id) === normalize(knownDevice?.id) ||
-    normalize(deviceName) === normalize(knownDevice?.name) ||
-    normalize(deviceName).startsWith(normalize(HUY_WATCH_DEVICE_NAME)) ||
-    serviceUUIDs.some((uuid) => matchesUuid(uuid, HUY_WATCH_SERVICE_UUID))
+    (Boolean(knownDevice?.name) && normalize(deviceName) === normalize(knownDevice?.name)) ||
+    matchDiscoveryAdapter(peripheral) !== null
   );
+};
+
+const extractServiceUuids = (peripheralInfo: unknown): string[] => {
+  if (!peripheralInfo || typeof peripheralInfo !== "object") {
+    return [];
+  }
+  const info = peripheralInfo as {
+    services?: { uuid?: string }[];
+    characteristics?: { service?: string }[];
+  };
+  const uuids = new Set<string>();
+  for (const svc of info.services ?? []) {
+    if (svc?.uuid) uuids.add(svc.uuid);
+  }
+  for (const ch of info.characteristics ?? []) {
+    if (ch?.service) uuids.add(ch.service);
+  }
+  return Array.from(uuids);
 };
 
 const withTimeout = async <T>(
@@ -102,7 +118,7 @@ class HuyWatchBleService {
   private scanningForReconnect = false;
   private notificationUpdateAt = 0;
   private storeUpdateAt = 0;
-  private ppgLineBuffer = "";
+  private activeAdapter: WearableAdapter | null = null;
   private livePpgSamples: PpgSample[] = [];
   private pendingPpgSampleCount = 0;
   private listeners: EventSubscription[] = [];
@@ -210,23 +226,40 @@ class HuyWatchBleService {
         store.setNegotiatedMtu(negotiatedMtu);
       }
 
-      await BleManager.retrieveServices(id);
-      await BleManager.startNotification(
-        id,
-        HUY_WATCH_SERVICE_UUID,
-        HUY_WATCH_CHARACTERISTIC_UUID,
+      const peripheralInfo = await BleManager.retrieveServices(id);
+      const serviceUuids = extractServiceUuids(peripheralInfo);
+      const adapter = resolveAdapterForServices(
+        serviceUuids,
+        store.knownDevice?.adapterId,
       );
-      await BleManager.startNotification(
-        id,
-        HUY_WATCH_SERVICE_UUID,
-        HUY_WATCH_REPORT_CHARACTERISTIC_UUID,
-      ).catch((err) => {
-        console.warn("Không thể đăng ký notify report characteristic:", err);
-      });
+      adapter.resetState();
+      this.activeAdapter = adapter;
+
+      for (const spec of adapter.getNotifyCharacteristics()) {
+        if (spec.optional) {
+          await BleManager.startNotification(
+            id,
+            spec.serviceUuid,
+            spec.characteristicUuid,
+          ).catch((err) => {
+            console.warn(
+              `[${adapter.id}] Không thể đăng ký notify optional ${spec.characteristicUuid}:`,
+              err,
+            );
+          });
+        } else {
+          await BleManager.startNotification(
+            id,
+            spec.serviceUuid,
+            spec.characteristicUuid,
+          );
+        }
+      }
 
       const knownDevice: KnownBleDevice = {
         id,
-        name: options.deviceName ?? HUY_WATCH_DEVICE_NAME,
+        name: options.deviceName ?? (adapter.id === "huywatch" ? HUY_WATCH_DEVICE_NAME : adapter.displayName),
+        adapterId: adapter.id,
         connectedAt: Date.now(),
       };
 
@@ -236,6 +269,7 @@ class HuyWatchBleService {
       }
 
       store.setConnectedDevice(id);
+      store.setActiveAdapter(adapter.id, adapter.capabilities);
       store.setStatus("connected");
       store.resetReconnectAttempt();
 
@@ -288,21 +322,22 @@ class HuyWatchBleService {
     const deviceId = store.connectedDeviceId;
     if (!deviceId) throw new Error(i18n.t("settings:ble.errors.notConnected"));
 
-    try {
-      const buffer = [];
-      for (let i = 0; i < command.length; i++) {
-        buffer.push(command.charCodeAt(i));
-      }
-      buffer.push(10); // Thêm ký tự newline (\n)
+    const encoded = this.activeAdapter?.encodeCommand?.(command);
+    if (!encoded) {
+      throw new Error(
+        `Thiết bị hiện tại (${this.activeAdapter?.displayName ?? "unknown"}) không hỗ trợ lệnh điều khiển ${command}.`,
+      );
+    }
 
+    try {
       await BleManager.write(
         deviceId,
-        HUY_WATCH_SERVICE_UUID,
-        HUY_WATCH_WRITE_CHARACTERISTIC_UUID,
-        buffer,
-        32 // max byte size per write is usually 20, but react-native-ble-manager handles chunks or we can set it higher
+        encoded.serviceUuid,
+        encoded.characteristicUuid,
+        encoded.bytes,
+        encoded.maxByteSize ?? 32,
       );
-      console.log(`[BLE-TX] Đã gửi lệnh: ${command}`);
+      console.log(`[BLE-TX:${this.activeAdapter?.id}] Đã gửi lệnh: ${command}`);
 
       if (command.includes('WORKOUT_START') || command.includes('WORKOUT_STOP')) {
         this.lastBleWorkoutSteps = null;
@@ -389,6 +424,8 @@ class HuyWatchBleService {
       }
     }
 
+    this.activeAdapter?.resetState();
+    this.activeAdapter = null;
     store.setConnectedDevice(null);
     store.setStatus(store.knownDevice ? "disconnected" : "unpaired");
     store.resetHealthData();
@@ -468,183 +505,28 @@ class HuyWatchBleService {
     event: BleManagerDidUpdateValueForCharacteristicEvent,
   ) {
     const store = useBleStore.getState();
+    const adapter = this.activeAdapter;
 
     if (
+      !adapter ||
       normalize(event.peripheral) !== normalize(store.connectedDeviceId) ||
-      !matchesUuid(event.service, HUY_WATCH_SERVICE_UUID)
+      !adapter.handlesCharacteristic(event.service, event.characteristic)
     ) {
       return;
     }
 
-    const isRawPpgChar = matchesUuid(event.characteristic, HUY_WATCH_CHARACTERISTIC_UUID);
-    const isReportChar = matchesUuid(event.characteristic, HUY_WATCH_REPORT_CHARACTERISTIC_UUID);
-
-    if (!isRawPpgChar && !isReportChar) {
+    const packetEvents = adapter.parseNotification(
+      event.service,
+      event.characteristic,
+      event.value,
+    );
+    if (packetEvents.length === 0) {
       return;
     }
 
-    const raw = String.fromCharCode(...event.value);
     const now = Date.now();
-
-    // 1. XỬ LÝ CHARACTERISTIC 2 (BÁO CÁO TRUNG BÌNH & WORKOUT)
-    if (isReportChar) {
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      for (const line of lines) {
-        if (line.startsWith(BLE_SOS_PREFIX)) {
-          this.handleEmergencyLine(line);
-          continue;
-        }
-        if (line.startsWith("R1:") || line.startsWith("R:")) {
-          // Báo cáo hoàn tất Pha 1 (72 giây đo PPG)
-          const parts = line.slice(line.indexOf(":") + 1).split(",");
-          if (parts.length >= 2) {
-            const bpm = parseInt(parts[0], 10);
-            const spo2 = parseInt(parts[1], 10);
-            if (Number.isFinite(bpm) && Number.isFinite(spo2)) {
-              store.setHealthData({ bpm, spo2, receivedAt: now });
-            }
-          }
-
-          // Hoàn tất Pha 1: Tự động dừng ghi, xuất file CSV, tải lên S3 và xác nhận với Backend
-          if (store.isRecordingPpg) {
-            void ppgRecorder.stopExportAndUpload().catch((err) => {
-              console.warn("Lỗi tự động xuất CSV & upload PPG khi hoàn tất Pha 1:", err);
-            });
-          }
-        } else if (line.startsWith("R2:")) {
-          // Báo cáo hoàn tất Pha 2 (30 giây đo trung bình - CHỈ cập nhật BPM/SpO2, KHÔNG xuất/upload file PPG)
-          const parts = line.slice(3).split(",");
-          if (parts.length >= 2) {
-            const bpm = parseInt(parts[0], 10);
-            const spo2 = parseInt(parts[1], 10);
-            if (Number.isFinite(bpm) && Number.isFinite(spo2) && bpm > 0) {
-              store.setHealthData({ bpm, spo2, receivedAt: now });
-            }
-          }
-          console.log("[BLE-Report] Đã nhận báo cáo Pha 2 (Chỉ cập nhật chỉ số, không lưu file PPG).");
-        } else if (line.startsWith("W:")) {
-          // Định dạng Workout vitals: W:millis,bpm,steps
-          const parts = line.slice(2).split(",");
-          if (parts.length >= 3) {
-            const bpm = parseInt(parts[1], 10);
-            const steps = parseInt(parts[2], 10);
-            if (Number.isFinite(bpm) && bpm > 0) {
-              store.setHealthData({ bpm, receivedAt: now });
-            }
-            if (Number.isFinite(steps) && steps >= 0) {
-              const workoutEngine = useWorkoutEngineStore.getState();
-              if (workoutEngine.status === 'ACTIVE') {
-                workoutEngine.markBleStepSourceActive();
-                if (this.lastBleWorkoutSteps === null || steps < this.lastBleWorkoutSteps) {
-                  this.lastBleWorkoutSteps = steps;
-                } else {
-                  const delta = steps - this.lastBleWorkoutSteps;
-                  if (delta > 0) {
-                    workoutEngine.addSteps(delta);
-                  }
-                  this.lastBleWorkoutSteps = steps;
-                }
-              } else if (workoutEngine.status === 'IDLE' || workoutEngine.status === 'COMPLETED') {
-                this.lastBleWorkoutSteps = null;
-                // Đồng hồ vẫn đang phát gói W:... dù app ở IDLE -> đánh dấu để hiện banner cho người dùng tắt nhanh
-                workoutEngine.setWatchWorkoutDetected(true);
-              }
-            }
-          }
-        } else if (line.startsWith("CMD:RESYNC_DATA")) {
-          // Xử lý gói nhả bù dữ liệu offline: CMD:RESYNC_DATA,timestamp,bpm,steps
-          const parts = line.split(",");
-          if (parts.length >= 4) {
-            const bpm = parseInt(parts[2], 10);
-            const steps = parseInt(parts[3], 10);
-            if (Number.isFinite(bpm) && bpm > 0) {
-              store.setHealthData({ bpm, receivedAt: now });
-            }
-            if (Number.isFinite(steps) && steps > 0) {
-              const workoutEngine = useWorkoutEngineStore.getState();
-              if (this.lastBleWorkoutSteps === null) {
-                this.lastBleWorkoutSteps = steps;
-              } else {
-                const delta = steps - this.lastBleWorkoutSteps;
-                if (delta > 0) {
-                  workoutEngine.addSteps(delta);
-                }
-                this.lastBleWorkoutSteps = steps;
-              }
-            }
-          }
-        }
-      }
-      return; // Kết thúc xử lý Report
-    }
-
-    // 2. XỬ LÝ CHARACTERISTIC 1 (RAW PPG)
-    // Chỉ lấy dữ liệu PPG ở Pha 1 để vẽ biểu đồ và ghi file
-    const lines = this.extractLines(raw);
-    if (lines.length === 0) return;
-
-    const ppgSamples: PpgSample[] = [];
-
-    for (const line of lines) {
-      if (line.startsWith(BLE_SOS_PREFIX)) {
-        this.handleEmergencyLine(line);
-        continue;
-      }
-      if (line.startsWith("ACK:WORKOUT_STOP")) {
-        useWorkoutEngineStore.getState().setWatchWorkoutDetected(false);
-        continue;
-      }
-      if (line.startsWith("CMD:")) {
-        console.log("[BLE-CMD]", line);
-        if (line.includes("MOTION") || line.includes("NOT_WEARING")) {
-          // Phát hiện chuyển động hoặc tháo thiết bị trong khi đo Pha 1 -> HỦY ngay phiên ghi PPG
-          if (store.isRecordingPpg) {
-            const reason = line.includes("MOTION")
-              ? i18n.t("settings:ble.recording.interruptedMotion")
-              : i18n.t("settings:ble.recording.interruptedRemoved");
-            ppgRecorder.cancelRecording(reason);
-          }
-          if (line.includes("NOT_WEARING") && store.isSpotChecking) {
-            store.setIsSpotChecking(false);
-          }
-        }
-      } else {
-        const sample = this.parsePpgLine(line);
-        if (sample) ppgSamples.push(sample);
-      }
-    }
-
-    if (ppgSamples.length > 0) {
-      // Chỉ gom mẫu vào phiên ghi PPG nếu người dùng đã chủ động bấm đo
-      if (store.isRecordingPpg) {
-        ppgRecorder.appendSamples(ppgSamples);
-      }
-      this.livePpgSamples = [...this.livePpgSamples, ...ppgSamples].slice(-150);
-      this.pendingPpgSampleCount += ppgSamples.length;
-
-      if (now - this.storeUpdateAt >= STORE_HEALTH_UPDATE_INTERVAL_MS) {
-        this.storeUpdateAt = now;
-        const latest = ppgSamples[ppgSamples.length - 1];
-
-        store.setPpgData({
-          deviceMillis: latest.deviceMillis,
-          red: latest.red,
-          ir: latest.ir,
-          samplesInPacket: this.pendingPpgSampleCount,
-          samples: this.livePpgSamples,
-          receivedAt: now,
-        });
-        this.pendingPpgSampleCount = 0;
-        const bpm = latest.bpm;
-        const spo2 = latest.spo2;
-        if (typeof bpm === "number" && bpm > 0) {
-          store.setHealthData({
-            bpm,
-            spo2: typeof spo2 === "number" && spo2 > 0 && spo2 <= 100 ? spo2 : undefined,
-            receivedAt: now,
-          });
-        }
-      }
+    for (const packet of packetEvents) {
+      this.dispatchAdapterEvent(packet, now);
     }
 
     if (now - this.notificationUpdateAt >= NOTIFICATION_UPDATE_INTERVAL_MS) {
@@ -663,44 +545,140 @@ class HuyWatchBleService {
     }
   }
 
-  // Tách raw bytes thành các dòng hoàn chỉnh, buffer dòng chưa kết thúc (giới hạn kích thước chống tràn bộ nhớ)
-  private extractLines(raw: string): string[] {
-    const text = this.ppgLineBuffer + raw;
-    const lines = text.split(/\r?\n/);
-    const trailing =
-      text.endsWith("\n") || text.endsWith("\r\n") ? "" : (lines.pop() ?? "");
-    this.ppgLineBuffer = trailing.length > 4096 ? trailing.slice(-512) : trailing;
-    return lines.flatMap((l) => {
-      const trimmed = l.trim();
-      return trimmed ? [trimmed] : [];
-    });
-  }
+  private dispatchAdapterEvent(packet: WearablePacketEvent, now: number) {
+    const store = useBleStore.getState();
 
-  // Parse 1 dòng PPG: 6 cột (millis,red,ir,bpm,spo2,motion), 5 cột (firmware cũ, không có cờ cử động)
-  // hoặc 3 cột legacy (millis,red,ir)
-  private parsePpgLine(line: string): PpgSample | null {
-    const cols = line.split(",");
-    if (cols.length < 3) return null;
+    switch (packet.kind) {
+      case "sos":
+        this.handleEmergencyLine(packet.line);
+        return;
 
-    const deviceMillis = parseInt(cols[0], 10);
-    const red = parseInt(cols[1], 10);
-    const ir = parseInt(cols[2], 10);
+      case "ackWorkoutStop":
+        useWorkoutEngineStore.getState().setWatchWorkoutDetected(false);
+        return;
 
-    if (!Number.isFinite(red) || !Number.isFinite(ir)) return null;
+      case "deviceCommand": {
+        console.log("[BLE-CMD]", packet.line);
+        if (packet.line.includes("MOTION") || packet.line.includes("NOT_WEARING")) {
+          if (store.isRecordingPpg) {
+            const reason = packet.line.includes("MOTION")
+              ? i18n.t("settings:ble.recording.interruptedMotion")
+              : i18n.t("settings:ble.recording.interruptedRemoved");
+            ppgRecorder.cancelRecording(reason);
+          }
+          if (packet.line.includes("NOT_WEARING") && store.isSpotChecking) {
+            store.setIsSpotChecking(false);
+          }
+        }
+        return;
+      }
 
-    const bpm = cols.length >= 5 ? parseInt(cols[3], 10) : null;
-    const spo2 = cols.length >= 5 ? parseInt(cols[4], 10) : null;
-    // Cờ cử động từ IMU của vòng tay (1 = đang cử động), firmware nRF52840 gửi kèm từng mẫu
-    const motion = cols.length >= 6 ? parseInt(cols[5], 10) : null;
+      case "vitals":
+        store.setHealthData({
+          bpm: packet.bpm,
+          spo2: packet.spo2,
+          receivedAt: now,
+        });
+        return;
 
-    return {
-      deviceMillis: Number.isFinite(deviceMillis) ? deviceMillis : null,
-      red,
-      ir,
-      bpm: bpm !== null && Number.isFinite(bpm) ? bpm : null,
-      spo2: spo2 !== null && Number.isFinite(spo2) ? spo2 : null,
-      motion: motion !== null && Number.isFinite(motion) ? motion : null,
-    };
+      case "phase1Report":
+        if (packet.bpm !== undefined && packet.spo2 !== undefined) {
+          store.setHealthData({ bpm: packet.bpm, spo2: packet.spo2, receivedAt: now });
+        }
+        if (store.isRecordingPpg) {
+          void ppgRecorder.stopExportAndUpload().catch((err) => {
+            console.warn("Lỗi tự động xuất CSV & upload PPG khi hoàn tất Pha 1:", err);
+          });
+        }
+        return;
+
+      case "phase2Report":
+        if (packet.bpm !== undefined && packet.spo2 !== undefined) {
+          store.setHealthData({ bpm: packet.bpm, spo2: packet.spo2, receivedAt: now });
+        }
+        console.log("[BLE-Report] Đã nhận báo cáo Pha 2 (Chỉ cập nhật chỉ số, không lưu file PPG).");
+        return;
+
+      case "workout": {
+        if (packet.bpm !== undefined) {
+          store.setHealthData({ bpm: packet.bpm, receivedAt: now });
+        }
+        if (packet.steps !== undefined) {
+          const workoutEngine = useWorkoutEngineStore.getState();
+          if (workoutEngine.status === "ACTIVE") {
+            workoutEngine.markBleStepSourceActive();
+            if (this.lastBleWorkoutSteps === null || packet.steps < this.lastBleWorkoutSteps) {
+              this.lastBleWorkoutSteps = packet.steps;
+            } else {
+              const delta = packet.steps - this.lastBleWorkoutSteps;
+              if (delta > 0) {
+                workoutEngine.addSteps(delta);
+              }
+              this.lastBleWorkoutSteps = packet.steps;
+            }
+          } else if (workoutEngine.status === "IDLE" || workoutEngine.status === "COMPLETED") {
+            this.lastBleWorkoutSteps = null;
+            workoutEngine.setWatchWorkoutDetected(true);
+          }
+        }
+        return;
+      }
+
+      case "resync": {
+        if (packet.bpm !== undefined) {
+          store.setHealthData({ bpm: packet.bpm, receivedAt: now });
+        }
+        if (packet.steps !== undefined) {
+          const workoutEngine = useWorkoutEngineStore.getState();
+          if (this.lastBleWorkoutSteps === null) {
+            this.lastBleWorkoutSteps = packet.steps;
+          } else {
+            const delta = packet.steps - this.lastBleWorkoutSteps;
+            if (delta > 0) {
+              workoutEngine.addSteps(delta);
+            }
+            this.lastBleWorkoutSteps = packet.steps;
+          }
+        }
+        return;
+      }
+
+      case "ppg": {
+        const ppgSamples = packet.samples;
+        if (ppgSamples.length === 0) return;
+
+        if (store.isRecordingPpg) {
+          ppgRecorder.appendSamples(ppgSamples);
+        }
+        this.livePpgSamples = [...this.livePpgSamples, ...ppgSamples].slice(-150);
+        this.pendingPpgSampleCount += ppgSamples.length;
+
+        if (now - this.storeUpdateAt >= STORE_HEALTH_UPDATE_INTERVAL_MS) {
+          this.storeUpdateAt = now;
+          const latest = ppgSamples[ppgSamples.length - 1];
+
+          store.setPpgData({
+            deviceMillis: latest.deviceMillis,
+            red: latest.red,
+            ir: latest.ir,
+            samplesInPacket: this.pendingPpgSampleCount,
+            samples: this.livePpgSamples,
+            receivedAt: now,
+          });
+          this.pendingPpgSampleCount = 0;
+          const bpm = latest.bpm;
+          const spo2 = latest.spo2;
+          if (typeof bpm === "number" && bpm > 0) {
+            store.setHealthData({
+              bpm,
+              spo2: typeof spo2 === "number" && spo2 > 0 && spo2 <= 100 ? spo2 : undefined,
+              receivedAt: now,
+            });
+          }
+        }
+        return;
+      }
+    }
   }
 
   private handleDisconnect(event: BleDisconnectPeripheralEvent) {
@@ -727,7 +705,8 @@ class HuyWatchBleService {
     store.resetHealthData();
     void this.clearEmergency();
     store.setNegotiatedMtu(null);
-    this.ppgLineBuffer = "";
+    this.activeAdapter?.resetState();
+    this.activeAdapter = null;
     this.livePpgSamples = [];
     this.pendingPpgSampleCount = 0;
 

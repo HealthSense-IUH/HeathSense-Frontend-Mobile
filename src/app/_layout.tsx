@@ -7,6 +7,8 @@ import { BLEProvider } from '@/context/BLEContext';
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { useAuthStore } from '@/services/authentication/authStore';
 import { useWorkoutEngineStore } from '@/services/workout/workoutEngineStore';
+import { usePendingPpgStore } from '@/services/ppg-management/pendingPpgStore';
+import { ppgRecorder } from '@/services/ppg-management/ppgRecorder';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/utils/queryClient';
 import { THEME } from '@/constants/theme';
@@ -29,13 +31,28 @@ export default function RootLayout() {
   useEffect(() => {
     initializeAuth();
     rehydrateWorkoutState();
+    usePendingPpgStore.getState().hydrate();
   }, [initializeAuth, rehydrateWorkoutState]);
 
-  // Lưu ngay trạng thái luyện tập vào MMKV khi app chuyển xuống nền
+  // Tự động thử đồng bộ lại các bản đo AFib 72s đang lưu tạm khi đã đăng nhập
+  useEffect(() => {
+    if (!isInitialized || !isAuthenticated) return;
+    if (usePendingPpgStore.getState().items.length > 0) {
+      void ppgRecorder.retryAllPendingUploads({ silent: true });
+    }
+  }, [isInitialized, isAuthenticated]);
+
+  // Lưu ngay trạng thái luyện tập vào MMKV khi app chuyển xuống nền, và tự thử gửi bản đo PPG chờ khi mở lại app
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'background' || nextState === 'inactive') {
         persistRuntimeSnapshot();
+      } else if (
+        nextState === 'active' &&
+        useAuthStore.getState().isAuthenticated &&
+        usePendingPpgStore.getState().items.length > 0
+      ) {
+        void ppgRecorder.retryAllPendingUploads({ silent: true });
       }
     });
     return () => sub.remove();

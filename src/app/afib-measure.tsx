@@ -28,9 +28,11 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { Trans, useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { LiveMeasurementCard } from '@/components/features/health/LiveMeasurementCard';
+import { PendingPpgBanner } from '@/components/features/health/PendingPpgBanner';
 import { useBleStore } from '@/services/ble-management/bleStore';
 import { bleService } from '@/services/ble-management/bleService';
 import { ppgRecorder } from '@/services/ppg-management/ppgRecorder';
+import { usePendingPpgStore } from '@/services/ppg-management/pendingPpgStore';
 import { safeRouter } from '@/utils/safeNavigation';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { IllustratedMiniBanner } from '@/components/illustrations/LifestyleShowcase';
@@ -145,6 +147,7 @@ export default function AFibMeasureScreen() {
   const error = store.recordingError;
   const startedAt = store.recordingStartedAt;
   const isConnected = Boolean(store.connectedDeviceId);
+  const pendingUploadCount = usePendingPpgStore((state) => state.items.length);
 
   // Rotating dashed radar ring animation loop (Stitch specs)
   useEffect(() => {
@@ -702,13 +705,14 @@ export default function AFibMeasureScreen() {
           )}
 
           {/* Error & Upload Status */}
-          <View className="mt-4 w-full px-4">
-            {error ? (
+          <View className="mt-4 w-full px-4" style={{ gap: 8 }}>
+            <PendingPpgBanner syncToMeasureScreen />
+            {error && pendingUploadCount === 0 ? (
               <View className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex-row items-center">
                 <AlertTriangle color="#E11D48" size={18} className="mr-2" />
                 <Text className="text-xs font-semibold text-rose-700 flex-1">{error}</Text>
               </View>
-            ) : localUploadMsg ? (
+            ) : localUploadMsg && pendingUploadCount === 0 ? (
               <Text className="text-xs text-slate-500 font-medium text-center">
                 {localUploadMsg}
               </Text>

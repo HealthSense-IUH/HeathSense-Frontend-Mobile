@@ -9,13 +9,48 @@ import { queryClient } from '@/utils/queryClient';
 import i18n from '@/i18n';
 
 /**
+ * Lỗi nghiệp vụ: file đã upload thành công lên S3/Backend nhưng mô hình AI
+ * từ chối vì chất lượng tín hiệu kém (không cần giữ trong hàng đợi upload lại).
+ */
+export class PpgAnalysisRejectedError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'PpgAnalysisRejectedError';
+    }
+}
+
+const isTransientNetworkError = (err: unknown): boolean => {
+    const maybeAxios = err as { response?: { status?: number }; code?: string };
+    if (!maybeAxios?.response) return true;
+    const status = maybeAxios.response.status ?? 0;
+    return status === 408 || status === 429 || status >= 500;
+};
+
+async function withTransientRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T> {
+    let attempt = 0;
+    while (true) {
+        try {
+            return await fn();
+        } catch (err) {
+            if (attempt >= maxRetries || !isTransientNetworkError(err)) {
+                throw err;
+            }
+            attempt += 1;
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+    }
+}
+
+/**
  * Lấy Presigned URL từ Backend (POST /api/health-records/presigned-url)
  */
 const getPresignedUrl = async (file: PresignedUrlRequest): Promise<PresignedUrlResponse> => {
     try {
-        const presignedResponse = await axiosClient.post<ApiResponse<PresignedUrlResponse>>(
-            '/api/health-records/presigned-url',
-            file
+        const presignedResponse = await withTransientRetry(() =>
+            axiosClient.post<ApiResponse<PresignedUrlResponse>>(
+                '/api/health-records/presigned-url',
+                file
+            )
         );
         return presignedResponse.data?.data || presignedResponse.data?.result || (presignedResponse.data as any);
     } catch (err) {
@@ -63,8 +98,10 @@ const uploadFileToS3 = async (uploadUrl: string, fileUri: string, maxRetries = 2
  */
 const confirmUpload = async (id: string | number): Promise<HealthRecordResponse> => {
     try {
-        const response = await axiosClient.post<ApiResponse<HealthRecordResponse>>(
-            `/api/health-records/${id}/confirm`
+        const response = await withTransientRetry(() =>
+            axiosClient.post<ApiResponse<HealthRecordResponse>>(
+                `/api/health-records/${id}/confirm`
+            )
         );
         return response.data?.data || response.data?.result || (response.data as any);
     } catch (err) {
@@ -146,7 +183,7 @@ export const uploadPpgRecord = async (
         void queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_BY_DATE] });
 
         if (recordResponse.status === 'FAILED') {
-            throw new Error(i18n.t('health:ppg.analysisFailed'));
+            throw new PpgAnalysisRejectedError(i18n.t('health:ppg.analysisFailed'));
         }
 
         return recordResponse;

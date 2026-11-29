@@ -14,10 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import BleManager from "react-native-ble-manager";
-import {
-  HUY_WATCH_DEVICE_NAME,
-  HUY_WATCH_SERVICE_UUID,
-} from "@/services/ble-management/bleConstants";
+import { matchDiscoveryAdapter } from "@/services/ble-management/adapters/adapterRegistry";
 import { useBLE } from "@/context/BLEContext";
 import { requestBluetoothPermissions } from "@/utils/blePermissions";
 import {
@@ -45,7 +42,6 @@ export default function BleScanScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isConnecting, connectToDevice, isPaired } = useBLE();
-  const targetDeviceName = HUY_WATCH_DEVICE_NAME;
   const staleDeviceMs = 10000;
   const cleanupIntervalMs = 3000;
 
@@ -131,22 +127,8 @@ export default function BleScanScreen() {
 
     discoverListenerRef.current = BleManager.onDiscoverPeripheral?.(
       (peripheral: BlePeripheral) => {
-        const localName = peripheral.advertising?.localName || "";
-        const peripheralName = peripheral.name || "";
-        const serviceUUIDs = peripheral.advertising?.serviceUUIDs || [];
-
-        const isTargetByName =
-          localName.toLowerCase().includes(targetDeviceName.toLowerCase()) ||
-          peripheralName.toLowerCase().includes(targetDeviceName.toLowerCase()) ||
-          localName.toLowerCase().includes("healthsense") ||
-          peripheralName.toLowerCase().includes("healthsense");
-
-        const isTargetByUUID = serviceUUIDs.some(
-          (uuid) => uuid.toLowerCase() === HUY_WATCH_SERVICE_UUID.toLowerCase()
-        );
-
-        // Chỉ hiển thị thiết bị đồng hồ sức khỏe thực tế, không quét các thiết bị lạ khác
-        if (!isTargetByName && !isTargetByUUID) {
+        // Chỉ hiển thị thiết bị được ít nhất 1 WearableAdapter hỗ trợ (HuyWatch PPG, Standard BLE HRM 0x180D...)
+        if (!matchDiscoveryAdapter(peripheral)) {
           return;
         }
 
@@ -196,7 +178,7 @@ export default function BleScanScreen() {
       stateListenerRef.current?.remove?.();
       void BleManager.stopScan().catch(() => {});
     };
-  }, [startAutoScan, targetDeviceName]);
+  }, [startAutoScan]);
 
   const handleConnectDevice = useCallback(
     async (device: BlePeripheral) => {
@@ -204,7 +186,7 @@ export default function BleScanScreen() {
       try {
         await BleManager.stopScan();
         setIsScanning(false);
-        await connectToDevice(device.id);
+        await connectToDevice(device.id, device.name || device.advertising?.localName || null);
         router.replace("/(tabs)" as any);
       } catch (error) {
         console.error("Lỗi khi kết nối thiết bị:", error);

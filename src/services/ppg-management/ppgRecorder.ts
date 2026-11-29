@@ -2,6 +2,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import type { HealthRecordResponse } from "@/types/response";
 import { useBleStore } from "@/services/ble-management/bleStore";
+import { usePendingPpgStore } from "./pendingPpgStore";
 import i18n from "@/i18n";
 
 export type PpgSample = {
@@ -237,25 +238,17 @@ class PpgRecorder {
       recordingError: null,
     });
 
+    let exportedRecording: PpgRecordingResult | undefined;
+
     try {
-      // Xuất file CSV âm thầm (enableSharing = false)
-      const recording = await this.stopAndExport({ enableSharing: false });
-      let record: HealthRecordResponse | undefined;
+      // Xuất file CSV âm thầm (enableSharing = false) và đưa ngay vào hàng đợi bền vững trước khi upload
+      exportedRecording = await this.stopAndExport({ enableSharing: false });
+      usePendingPpgStore.getState().enqueue(exportedRecording);
 
-      // Dynamic import ppgApi để tránh phụ thuộc vòng
-      const { uploadPpgRecord } = await import("./ppgApi");
-      record = await uploadPpgRecord(recording);
+      const record = await this.uploadAndRefreshCaches(exportedRecording);
       console.log("[PpgRecorder] Upload & Confirm thành công, Record ID:", record?.id);
-      
-      // Invalidate React Query cache to automatically refresh UI graphs
-      const { queryClient } = await import("@/utils/queryClient");
-      const { QUERY_KEYS } = await import("@/constants/queryKeys");
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_STATS] });
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_RECORDS] });
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_DATES] });
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_BY_DATE] });
 
-      // Dọn các tệp CSV PPG cũ đã tải lên (giữ 10 tệp gần nhất) để tránh phình bộ nhớ máy
+      usePendingPpgStore.getState().remove(exportedRecording.fileName);
       this.pruneOldRecordings(10);
 
       store.setRecordingState({
@@ -264,14 +257,27 @@ class PpgRecorder {
         aiAnalysisResult: record,
       });
 
-      return { recording, record };
-    } catch (err: any) {
+      return { recording: exportedRecording, record };
+    } catch (err: unknown) {
       console.warn("[PpgRecorder] Lỗi khi xuất file hoặc upload AI:", err);
+      const { PpgAnalysisRejectedError } = await import("./ppgApi");
+      const message = err instanceof Error ? err.message : i18n.t("health:ppg.analysisError");
+
+      if (exportedRecording) {
+        if (err instanceof PpgAnalysisRejectedError) {
+          // File đã lên server nhưng tín hiệu nhiễu bị AI từ chối -> không giữ trong hàng đợi upload lại
+          usePendingPpgStore.getState().remove(exportedRecording.fileName);
+        } else {
+          // Mất mạng / lỗi máy chủ -> giữ nguyên file CSV trong bộ nhớ máy để thử tải lên lại
+          usePendingPpgStore.getState().markFailed(exportedRecording.fileName, message);
+        }
+      }
+
       store.setRecordingState({
         isRecordingPpg: false,
         isExportingRecording: false,
         isAnalyzing: false,
-        recordingError: err instanceof Error ? err.message : i18n.t("health:ppg.analysisError"),
+        recordingError: message,
       });
       throw err;
     } finally {
@@ -279,13 +285,148 @@ class PpgRecorder {
     }
   }
 
+  /**
+   * Thử tải lên lại một bản ghi PPG đã lưu tạm trên máy
+   */
+  async retryPendingUpload(
+    fileName: string,
+    options?: { syncToMeasureScreen?: boolean },
+  ): Promise<HealthRecordResponse | null> {
+    const pendingStore = usePendingPpgStore.getState();
+    if (pendingStore.isRetrying || this.isExporting) {
+      return null;
+    }
+
+    const items = pendingStore.hydrated ? pendingStore.items : pendingStore.hydrate();
+    const target = items.find((item) => item.fileName === fileName);
+    if (!target) {
+      return null;
+    }
+
+    const file = new File(target.uri);
+    if (!file.exists) {
+      pendingStore.remove(fileName);
+      return null;
+    }
+
+    const bleStore = useBleStore.getState();
+    pendingStore.setRetrying(fileName);
+    if (options?.syncToMeasureScreen) {
+      bleStore.setRecordingState({
+        isAnalyzing: true,
+        recordingError: null,
+      });
+    }
+
+    try {
+      const record = await this.uploadAndRefreshCaches({
+        uri: target.uri,
+        fileName: target.fileName,
+        sampleCount: target.sampleCount,
+      });
+
+      pendingStore.remove(fileName);
+      this.pruneOldRecordings(10);
+
+      if (options?.syncToMeasureScreen) {
+        bleStore.setRecordingState({
+          isAnalyzing: false,
+          recordingError: null,
+          aiAnalysisResult: record,
+        });
+      }
+      return record;
+    } catch (err: unknown) {
+      const { PpgAnalysisRejectedError } = await import("./ppgApi");
+      const message = err instanceof Error ? err.message : i18n.t("health:ppg.analysisError");
+
+      if (err instanceof PpgAnalysisRejectedError) {
+        pendingStore.remove(fileName);
+      } else {
+        pendingStore.markFailed(fileName, message);
+      }
+
+      if (options?.syncToMeasureScreen) {
+        bleStore.setRecordingState({
+          isAnalyzing: false,
+          recordingError: message,
+        });
+      }
+      throw err;
+    } finally {
+      usePendingPpgStore.getState().setRetrying(null);
+    }
+  }
+
+  /**
+   * Tự động hoặc thủ công tải lên lại toàn bộ các bản đo 72s đang lưu tạm trên máy
+   */
+  async retryAllPendingUploads(options?: {
+    silent?: boolean;
+    syncToMeasureScreen?: boolean;
+  }): Promise<{ succeeded: number; failed: number; lastRecord: HealthRecordResponse | null }> {
+    const pendingStore = usePendingPpgStore.getState();
+    const bleStore = useBleStore.getState();
+    if (pendingStore.isRetrying || this.isExporting || bleStore.isRecordingPpg || bleStore.isAnalyzing) {
+      return { succeeded: 0, failed: 0, lastRecord: null };
+    }
+
+    const items = pendingStore.hydrated ? [...pendingStore.items] : [...pendingStore.hydrate()];
+    if (items.length === 0) {
+      return { succeeded: 0, failed: 0, lastRecord: null };
+    }
+
+    let succeeded = 0;
+    let failed = 0;
+    let lastRecord: HealthRecordResponse | null = null;
+
+    for (const item of items) {
+      try {
+        const record = await this.retryPendingUpload(item.fileName, {
+          syncToMeasureScreen: options?.syncToMeasureScreen,
+        });
+        if (record) {
+          succeeded += 1;
+          lastRecord = record;
+        }
+      } catch (err) {
+        failed += 1;
+        if (!options?.silent) {
+          console.warn("[PpgRecorder] Thử tải lên lại thất bại cho file:", item.fileName, err);
+        }
+        // Dừng sớm nếu vẫn mất mạng để tránh lặp liên tục nhiều file
+        break;
+      }
+    }
+
+    return { succeeded, failed, lastRecord };
+  }
+
+  private async uploadAndRefreshCaches(recording: PpgRecordingResult): Promise<HealthRecordResponse> {
+    const { uploadPpgRecord } = await import("./ppgApi");
+    const record = await uploadPpgRecord(recording);
+
+    const { queryClient } = await import("@/utils/queryClient");
+    const { QUERY_KEYS } = await import("@/constants/queryKeys");
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_STATS] });
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_RECORDS] });
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_DATES] });
+    queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_BY_DATE] });
+
+    return record;
+  }
+
   private pruneOldRecordings(keepCount: number) {
     try {
       const directory = new Directory(Paths.document, "huywatch-recordings");
       if (!directory.exists) return;
+      const pendingNames = new Set(usePendingPpgStore.getState().items.map((item) => item.fileName));
       const entries = directory
         .list()
-        .filter((entry): entry is File => entry instanceof File && entry.name.endsWith(".csv"))
+        .filter(
+          (entry): entry is File =>
+            entry instanceof File && entry.name.endsWith(".csv") && !pendingNames.has(entry.name),
+        )
         .sort((a, b) => b.name.localeCompare(a.name));
       entries.slice(keepCount).forEach((oldFile) => {
         try {
