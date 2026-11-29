@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Clock, Download, FileText, RefreshCw, Share2 } from 'lucide-react-native';
+import { ArrowLeft, Clock, Download, FileText, RefreshCw, Share2, ShieldCheck } from 'lucide-react-native';
 import { useHealthRecord } from '@/hooks/useHealthHistory';
 import { getRecordDownloadUrlApi } from '@/services/health-records';
 import { getPredictionMeta, HRV_TABLE_ROWS } from '@/constants/healthRecords';
@@ -140,6 +140,46 @@ export default function HealthRecordDetailScreen() {
             </View>
           ) : null}
         </View>
+
+        {/* Xác nhận lâm sàng của Bác sĩ (Human-in-the-Loop) */}
+        {record.doctorVerifiedLabel ? (
+          <View className="rounded-2xl bg-blue-50 border border-blue-200 p-4" style={{ gap: 6 }}>
+            <View className="flex-row items-center justify-between flex-wrap" style={{ gap: 8 }}>
+              <View className="flex-row items-center" style={{ gap: 6 }}>
+                <ShieldCheck size={15} color="#0D6EFD" />
+                <Text className="text-xs font-bold text-slate-900">
+                  {t('recordDetail.doctorVerification.title')}
+                </Text>
+              </View>
+              <View className="rounded-full bg-white border border-blue-200 px-2.5 py-0.5">
+                <Text className="text-xs font-bold text-blue-700">
+                  {record.doctorVerifiedLabel}
+                </Text>
+              </View>
+            </View>
+            <Text className="text-xs text-slate-700 leading-5">
+              {record.aiAgreed
+                ? t('recordDetail.doctorVerification.agreed')
+                : t('recordDetail.doctorVerification.corrected', {
+                    label: record.doctorVerifiedLabel,
+                  })}
+            </Text>
+            {record.doctorVerificationNote ? (
+              <View className="rounded-xl bg-white border border-blue-100 px-3 py-2">
+                <Text className="text-xs text-slate-600 italic">
+                  “{record.doctorVerificationNote}”
+                </Text>
+              </View>
+            ) : null}
+            {record.doctorVerifiedAt ? (
+              <Text className="text-[11px] text-slate-500">
+                {t('recordDetail.doctorVerification.verifiedAt', {
+                  date: formatRecordDate(record.doctorVerifiedAt),
+                })}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Kết quả theo cửa sổ 30 s và quy tắc cảnh báo theo thời gian */}
         <TemporalRuleCard analysis={features.windowAnalysis} />

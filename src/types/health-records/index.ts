@@ -125,7 +125,13 @@ export interface HealthRecordResponse {
   status: RecordStatus;
   predictionLabel?: PredictionLabel | null;
   confidence?: number | null;
+  modelVersion?: string | null;
   hrvFeatures?: HrvFeatures | null;
+  doctorVerifiedLabel?: PredictionLabel | null;
+  doctorVerifiedBy?: number | string | null;
+  doctorVerifiedAt?: string | null;
+  doctorVerificationNote?: string | null;
+  aiAgreed?: boolean | null;
   errorMessage?: string | null;
   createdAt: string;
   updatedAt?: string;
