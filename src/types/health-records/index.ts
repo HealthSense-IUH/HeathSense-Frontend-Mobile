@@ -34,6 +34,29 @@ export interface AnalysisWindow {
   reason?: string;
 }
 
+export interface XaiBaseModel {
+  name: string;
+  probability: number;
+}
+
+export interface XaiFactor {
+  feature: string;
+  value: number;
+  contribution: number;
+  direction: 'afib' | 'normal';
+}
+
+export interface XaiExplanation {
+  method: string;
+  windowIndex?: number | null;
+  windowRangeS?: [number, number] | null;
+  pMeta?: number | null;
+  sigmaDis?: number | null;
+  consensus?: 'high' | 'moderate' | 'low' | null;
+  baseModels: XaiBaseModel[];
+  topFactors: XaiFactor[];
+}
+
 /** Kết quả theo cửa sổ 30 s / bước 10 s và quyết định của quy tắc temporal persistence. */
 export interface WindowAnalysis {
   windowSeconds: number;
@@ -47,12 +70,15 @@ export interface WindowAnalysis {
   alert: boolean;
   alertBranch: 'five_window_persistence' | 'two_window_high_confidence' | null;
   alertTimeS: number | null;
+  xaiExplanation?: XaiExplanation;
 }
 
 /** Đặc trưng HRV do AI Service tính và lưu kèm bản ghi (cùng cấu trúc với web). */
 export interface HrvFeatures {
   /** Phân tích theo cửa sổ (AI Service, mô hình V6 stacking) */
   windowAnalysis?: WindowAnalysis;
+  /** Giải thích quyết định AI (Ensemble TreeSHAP / Tree Path Attribution) */
+  xaiExplanation?: XaiExplanation;
   /** true nếu quy tắc temporal persistence phát cảnh báo */
   afAlert?: boolean;
   HR_mean?: number;

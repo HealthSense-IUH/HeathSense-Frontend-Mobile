@@ -12,6 +12,7 @@ import { formatHrvNumber, formatRecordDate } from '@/utils/formatters';
 import { PredictionBadge } from '@/components/features/health/PredictionBadge';
 import { MeasurementVisuals } from '@/components/features/health/MeasurementVisuals';
 import { TemporalRuleCard } from '@/components/features/health/TemporalRuleCard';
+import { XaiExplanationCard } from '@/components/features/health/XaiExplanationCard';
 import type { HrvFeatures } from '@/types/health-records';
 
 /** 4 chỉ số sinh lý chính hiện ở trên bảng HRV (giống web). labelKey = khóa i18n trong namespace health; label = chữ cố định. */
@@ -142,6 +143,9 @@ export default function HealthRecordDetailScreen() {
 
         {/* Kết quả theo cửa sổ 30 s và quy tắc cảnh báo theo thời gian */}
         <TemporalRuleCard analysis={features.windowAnalysis} />
+
+        {/* Giải thích quyết định AI (XAI · TreeSHAP & Đồng thuận 3 mô hình) */}
+        <XaiExplanationCard features={features} />
 
         {/* Sóng mạch, SQI, Poincaré */}
         <MeasurementVisuals features={features} />
