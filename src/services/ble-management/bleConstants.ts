@@ -2,6 +2,8 @@ export const HUY_WATCH_DEVICE_NAME = "HuyWatch";
 export const HUY_WATCH_SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
 export const HUY_WATCH_CHARACTERISTIC_UUID =
   "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+export const HUY_WATCH_WRITE_CHARACTERISTIC_UUID =
+  "beb5483e-36e1-4688-b7f5-ea07361b26a9";
 export const HUY_WATCH_REPORT_CHARACTERISTIC_UUID =
   "beb5483e-36e1-4688-b7f5-ea07361b26aa";
 

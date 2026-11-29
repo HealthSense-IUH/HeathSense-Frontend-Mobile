@@ -24,6 +24,7 @@ import {
   DIRECT_RECONNECT_DELAY_MS,
   HUY_WATCH_CHANNEL_ID,
   HUY_WATCH_CHARACTERISTIC_UUID,
+  HUY_WATCH_WRITE_CHARACTERISTIC_UUID,
   HUY_WATCH_REPORT_CHARACTERISTIC_UUID,
   HUY_WATCH_DEVICE_NAME,
   HUY_WATCH_NOTIFICATION_ID,
@@ -288,9 +289,6 @@ class HuyWatchBleService {
     if (!deviceId) throw new Error(i18n.t("settings:ble.errors.notConnected"));
 
     try {
-      // Characteristic WRITE: beb5483e-36e1-4688-b7f5-ea07361b26a9
-      const RX_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a9";
-      
       const buffer = [];
       for (let i = 0; i < command.length; i++) {
         buffer.push(command.charCodeAt(i));
@@ -300,7 +298,7 @@ class HuyWatchBleService {
       await BleManager.write(
         deviceId,
         HUY_WATCH_SERVICE_UUID,
-        RX_UUID,
+        HUY_WATCH_WRITE_CHARACTERISTIC_UUID,
         buffer,
         32 // max byte size per write is usually 20, but react-native-ble-manager handles chunks or we can set it higher
       );
