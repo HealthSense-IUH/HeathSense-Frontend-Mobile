@@ -88,7 +88,7 @@ function StatCard({
         colors={bgColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ flex: 1, justifyContent: 'space-between' }}
+        style={{ flexGrow: 1, justifyContent: 'space-between' }}
         className="p-3.5"
       >
         <View className="flex-row items-center" style={{ gap: 8 }}>

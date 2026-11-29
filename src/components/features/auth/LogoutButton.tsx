@@ -14,12 +14,16 @@ interface LogoutButtonProps {
   user?: UserSession | null;
   onLogout: () => Promise<void>;
   isLoading?: boolean;
+  showProfileCard?: boolean;
+  variant?: 'button' | 'row';
 }
 
 export const LogoutButton: React.FC<LogoutButtonProps> = ({
   user,
   onLogout,
   isLoading = false,
+  showProfileCard = true,
+  variant = 'button',
 }) => {
   const { t } = useTranslation('auth');
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -33,7 +37,7 @@ export const LogoutButton: React.FC<LogoutButtonProps> = ({
   return (
     <View className="w-full">
       {/* Profile Card if user exists */}
-      {user && (
+      {showProfileCard && user && (
         <View className="bg-card border border-border rounded-3xl p-5 mb-4 shadow-sm">
           <View className="flex-row items-center">
             <View className="w-14 h-14 bg-primary/10 rounded-2xl items-center justify-center mr-4">
@@ -57,23 +61,42 @@ export const LogoutButton: React.FC<LogoutButtonProps> = ({
         </View>
       )}
 
-      {/* Logout Action Button */}
-      <Pressable
-        onPress={() => setShowConfirmModal(true)}
-        disabled={isLoading}
-        className="w-full bg-destructive/10 border border-destructive/20 py-3.5 px-4 rounded-2xl flex-row items-center justify-center active:opacity-80"
-      >
-        {isLoading ? (
-          <ActivityIndicator size="small" color="#DA1E2E" />
-        ) : (
-          <>
-            <LogOut size={20} color="#DA1E2E" className="mr-2" />
-            <Text className="text-sm font-bold text-destructive">
-              {t('logout.button')}
-            </Text>
-          </>
-        )}
-      </Pressable>
+      {/* Logout Action */}
+      {variant === 'row' ? (
+        <Pressable
+          onPress={() => setShowConfirmModal(true)}
+          disabled={isLoading}
+          className="w-full px-4 py-3.5 flex-row items-center active:bg-red-50/70"
+        >
+          <View className="w-9 h-9 bg-red-50 rounded-xl items-center justify-center mr-3">
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#DA1E2E" />
+            ) : (
+              <LogOut size={18} color="#DA1E2E" />
+            )}
+          </View>
+          <Text className="text-sm font-bold text-destructive flex-1">
+            {t('logout.button')}
+          </Text>
+        </Pressable>
+      ) : (
+        <Pressable
+          onPress={() => setShowConfirmModal(true)}
+          disabled={isLoading}
+          className="w-full bg-destructive/10 border border-destructive/20 py-3.5 px-4 rounded-2xl flex-row items-center justify-center active:opacity-80"
+        >
+          {isLoading ? (
+            <ActivityIndicator size="small" color="#DA1E2E" />
+          ) : (
+            <>
+              <LogOut size={20} color="#DA1E2E" className="mr-2" />
+              <Text className="text-sm font-bold text-destructive">
+                {t('logout.button')}
+              </Text>
+            </>
+          )}
+        </Pressable>
+      )}
 
       {/* Confirmation Modal */}
       <Modal

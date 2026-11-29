@@ -185,16 +185,19 @@ export default function LoginScreen() {
   const showBackButton = step === 'form' || canGoBack;
 
   return (
-    <View style={{ flex: 1, backgroundColor: CANVAS }}>
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <StatusBar style="dark" />
-      <AmbientGlow />
+      <LinearGradient
+        colors={step === 'welcome' ? ['#FFFFFF', '#FFFFFF', '#F2FAF6'] : [CANVAS, CANVAS]}
+        locations={step === 'welcome' ? [0, 0.58, 1] : [0, 1]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+      />
+      {step === 'form' ? <AmbientGlow /> : null}
       <View
         style={{
           flex: 1,
           paddingTop: topInset,
           paddingBottom: androidKeyboardHeight > 0 ? 0 : bottomInset,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
         }}
       >
         {/* Header cố định phía trên: Nút quay lại + Logo + Đổi ngôn ngữ */}
@@ -240,13 +243,13 @@ export default function LoginScreen() {
               transform: [{ translateX }],
             }}
           >
-            {/* PANE 1: Carousel ảnh minh hoạ + Nút Login / Register phía dưới */}
-            <View style={{ width, flex: 1, justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, paddingTop: 6 }}>
+            {/* PANE 1: Giới thiệu full màn hình (không bọc card) + Nút Login / Register phía dưới */}
+            <View style={{ width, flex: 1, justifyContent: 'space-between', paddingBottom: 16 }}>
               <View style={{ flex: 1, justifyContent: 'center' }}>
                 <AuthIllustrationCarousel slides={slides} paused={step !== 'welcome'} />
               </View>
 
-              <View style={{ gap: 10 }} className="pt-4">
+              <View style={{ gap: 10, paddingHorizontal: 20 }} className="pt-4">
                 <Pressable
                   onPress={() => goToStep('form')}
                   className="rounded-2xl overflow-hidden active:opacity-90"

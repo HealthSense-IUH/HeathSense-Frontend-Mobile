@@ -361,7 +361,7 @@ export function LifestyleNavCard({
           />
         </View>
       </View>
-      <View className="px-3 pt-2 pb-3 flex-1 justify-between bg-white" style={{ gap: 6 }}>
+      <View className="px-3 pt-2.5 pb-3 justify-between bg-white" style={{ flexGrow: 1, gap: 6 }}>
         <View style={{ gap: 4 }}>
           <View
             className="self-start rounded-full border px-2 py-0.5"
@@ -580,7 +580,7 @@ export interface AuthCarouselSlide {
   description: string;
 }
 
-/** Carousel minh hoạ tràn viền ở màn hình chào Đăng nhập (tự chuyển mượt + vuốt tay). */
+/** Carousel minh hoạ full màn hình ở màn hình chào Đăng nhập (không bọc card, tự chuyển mượt + vuốt tay). */
 export function AuthIllustrationCarousel({
   slides,
   paused = false,
@@ -594,7 +594,7 @@ export function AuthIllustrationCarousel({
   const activeIndexRef = useRef(0);
   const isDraggingRef = useRef(false);
 
-  const slideWidth = Math.max(280, width - 40);
+  const slideWidth = Math.max(300, width);
 
   const scrollToSlide = useCallback(
     (index: number) => {
@@ -626,8 +626,8 @@ export function AuthIllustrationCarousel({
   );
 
   return (
-    <View className="w-full items-center">
-      <View style={{ width: slideWidth }} className="overflow-hidden rounded-3xl">
+    <View style={{ width: slideWidth, flex: 1, justifyContent: 'center' }}>
+      <View style={{ width: slideWidth }}>
         <ScrollView
           ref={scrollRef}
           horizontal
@@ -645,47 +645,35 @@ export function AuthIllustrationCarousel({
           {slides.map((slide) => {
             const palette = TONE_MAP[slide.tone];
             return (
-              <View key={slide.key} style={{ width: slideWidth }} className="px-0.5">
-                <View
-                  className="rounded-3xl bg-white border overflow-hidden"
-                  style={{ borderColor: palette.border, boxShadow: '0 10px 28px rgba(19, 42, 66, 0.08)' }}
-                >
-                  <LinearGradient
-                    colors={palette.bar}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={{ height: 5, width: '100%' }}
+              <View key={slide.key} style={{ width: slideWidth }} className="items-center">
+                <View style={{ width: slideWidth, paddingHorizontal: 16 }} className="items-center">
+                  <Image
+                    source={LIFESTYLE_ART[slide.art]}
+                    style={{ width: '100%', aspectRatio: 4 / 3 }}
+                    contentFit="contain"
+                    cachePolicy="memory-disk"
+                    transition={0}
                   />
-                  <View className="p-3 pb-1.5" style={{ backgroundColor: palette.artBg }}>
-                    <View className="rounded-2xl overflow-hidden bg-white p-1">
-                      <Image
-                        source={LIFESTYLE_ART[slide.art]}
-                        style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16 }}
-                        contentFit="cover"
-                        cachePolicy="memory-disk"
-                        transition={0}
-                      />
-                    </View>
-                  </View>
-                  <View className="px-5 pt-2.5 pb-5 items-center bg-white" style={{ gap: 8 }}>
-                    <View
-                      className="rounded-full border px-3 py-1"
-                      style={{ backgroundColor: palette.pillBg, borderColor: palette.pillBorder }}
+                </View>
+
+                <View className="w-full px-7 pt-5 items-center" style={{ gap: 10 }}>
+                  <View
+                    className="rounded-full border px-3.5 py-1"
+                    style={{ backgroundColor: palette.pillBg, borderColor: palette.pillBorder }}
+                  >
+                    <Text
+                      className="text-[10.5px] font-bold uppercase tracking-wider"
+                      style={{ color: palette.pillText }}
                     >
-                      <Text
-                        className="text-[10px] font-bold uppercase tracking-wider"
-                        style={{ color: palette.pillText }}
-                      >
-                        {slide.badge}
-                      </Text>
-                    </View>
-                    <Text className="text-xl font-extrabold text-[#132A42] text-center leading-7">
-                      {slide.title}
-                    </Text>
-                    <Text className="text-xs text-[#4C6378] text-center leading-5 px-1">
-                      {slide.description}
+                      {slide.badge}
                     </Text>
                   </View>
+                  <Text className="text-[22px] font-extrabold text-[#132A42] text-center leading-7">
+                    {slide.title}
+                  </Text>
+                  <Text className="text-[13px] text-[#4C6378] text-center leading-5 max-w-[320px]">
+                    {slide.description}
+                  </Text>
                 </View>
               </View>
             );
@@ -693,8 +681,8 @@ export function AuthIllustrationCarousel({
         </ScrollView>
       </View>
 
-      {/* Dot pagination */}
-      <View className="flex-row items-center justify-center mt-4" style={{ gap: 6 }}>
+      {/* Dot pagination căn giữa tuyệt đối */}
+      <View className="flex-row items-center justify-center mt-6" style={{ gap: 6 }}>
         {slides.map((slide, idx) => {
           const active = idx === activeIndex;
           const palette = TONE_MAP[slide.tone];
@@ -705,7 +693,7 @@ export function AuthIllustrationCarousel({
               hitSlop={8}
               style={{
                 height: 7,
-                width: active ? 24 : 7,
+                width: active ? 26 : 7,
                 borderRadius: 999,
                 backgroundColor: active ? palette.cta : '#C7DBD4',
               }}
