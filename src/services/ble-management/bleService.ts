@@ -27,6 +27,7 @@ import {
   HUY_WATCH_SOS_CHANNEL_ID,
   HUY_WATCH_SOS_INFO_NOTIFICATION_ID,
   HUY_WATCH_SOS_NOTIFICATION_ID,
+  isHealthSenseDeviceName,
   NOTIFICATION_UPDATE_INTERVAL_MS,
   RECONNECT_SCAN_INTERVAL_MS,
   RECONNECT_SCAN_WINDOW_SECONDS,
@@ -34,7 +35,6 @@ import {
   STORE_HEALTH_UPDATE_INTERVAL_MS,
 } from "./bleConstants";
 import {
-  matchDiscoveryAdapter,
   resolveAdapterForServices,
 } from "./adapters/adapterRegistry";
 import type {
@@ -62,13 +62,21 @@ const isTargetPeripheral = (
   peripheral: BleDiscoverPeripheralEvent,
   knownDevice: KnownBleDevice | null,
 ) => {
-  const deviceName = getPeripheralName(peripheral);
+  const hasValidName =
+    isHealthSenseDeviceName(peripheral.name) ||
+    isHealthSenseDeviceName(peripheral.advertising?.localName);
+  if (!hasValidName) {
+    return false;
+  }
 
-  return (
-    normalize(peripheral.id) === normalize(knownDevice?.id) ||
-    (Boolean(knownDevice?.name) && normalize(deviceName) === normalize(knownDevice?.name)) ||
-    matchDiscoveryAdapter(peripheral) !== null
-  );
+  const deviceName = getPeripheralName(peripheral);
+  if (knownDevice?.id) {
+    return (
+      normalize(peripheral.id) === normalize(knownDevice.id) ||
+      (Boolean(knownDevice.name) && normalize(deviceName) === normalize(knownDevice.name))
+    );
+  }
+  return true;
 };
 
 const extractServiceUuids = (peripheralInfo: unknown): string[] => {
