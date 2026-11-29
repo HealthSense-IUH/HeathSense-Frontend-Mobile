@@ -2,10 +2,10 @@ import type { PpgSample } from "@/services/ppg-management/ppgRecorder";
 import {
   BLE_SOS_PREFIX,
   HUY_WATCH_CHARACTERISTIC_UUID,
-  HUY_WATCH_DEVICE_NAME,
   HUY_WATCH_REPORT_CHARACTERISTIC_UUID,
   HUY_WATCH_SERVICE_UUID,
   HUY_WATCH_WRITE_CHARACTERISTIC_UUID,
+  isHealthSenseDeviceName,
 } from "../bleConstants";
 import {
   matchesBleUuid,
@@ -35,20 +35,10 @@ export class HuyWatchAdapter implements WearableAdapter {
   private ppgLineBuffer = "";
 
   matchesDiscovery(peripheral: WearableScanCandidate): boolean {
-    const localName = (peripheral.advertising?.localName ?? "").toLowerCase();
-    const peripheralName = (peripheral.name ?? "").toLowerCase();
-    const target = HUY_WATCH_DEVICE_NAME.toLowerCase();
-    const serviceUuids = peripheral.advertising?.serviceUUIDs ?? [];
-
-    const byName =
-      localName.includes(target) ||
-      peripheralName.includes(target) ||
-      localName.includes("healthsense") ||
-      peripheralName.includes("healthsense");
-    const byUuid = serviceUuids.some((uuid) =>
-      matchesBleUuid(uuid, HUY_WATCH_SERVICE_UUID),
+    return (
+      isHealthSenseDeviceName(peripheral.advertising?.localName) ||
+      isHealthSenseDeviceName(peripheral.name)
     );
-    return byName || byUuid;
   }
 
   matchesServices(serviceUuids: string[]): boolean {

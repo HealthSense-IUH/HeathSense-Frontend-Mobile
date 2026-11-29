@@ -14,7 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import BleManager from "react-native-ble-manager";
-import { matchDiscoveryAdapter } from "@/services/ble-management/adapters/adapterRegistry";
+import { isHealthSenseDeviceName } from "@/services/ble-management/bleConstants";
 import { useBLE } from "@/context/BLEContext";
 import { requestBluetoothPermissions } from "@/utils/blePermissions";
 import {
@@ -127,8 +127,11 @@ export default function BleScanScreen() {
 
     discoverListenerRef.current = BleManager.onDiscoverPeripheral?.(
       (peripheral: BlePeripheral) => {
-        // Chỉ hiển thị thiết bị được ít nhất 1 WearableAdapter hỗ trợ (HuyWatch PPG, Standard BLE HRM 0x180D...)
-        if (!matchDiscoveryAdapter(peripheral)) {
+        // Chỉ hiển thị thiết bị đúng chuẩn tên HealthSense_V1_XXXX (ESP32-C3) hoặc HealthSense_V2_XXXX (nRF52840)
+        if (
+          !isHealthSenseDeviceName(peripheral.advertising?.localName) &&
+          !isHealthSenseDeviceName(peripheral.name)
+        ) {
           return;
         }
 

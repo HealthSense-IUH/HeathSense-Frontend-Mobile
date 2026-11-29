@@ -1,4 +1,7 @@
-export const HUY_WATCH_DEVICE_NAME = "HuyWatch";
+export const HUY_WATCH_DEVICE_NAME = "HealthSense";
+export const HEALTHSENSE_DEVICE_NAME_PATTERN = /^HealthSense_V[12]_[0-9A-F]{4}$/i;
+export const isHealthSenseDeviceName = (name?: string | null): boolean =>
+  Boolean(name && HEALTHSENSE_DEVICE_NAME_PATTERN.test(name.trim()));
 export const HUY_WATCH_SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
 export const HUY_WATCH_CHARACTERISTIC_UUID =
   "beb5483e-36e1-4688-b7f5-ea07361b26a8";
