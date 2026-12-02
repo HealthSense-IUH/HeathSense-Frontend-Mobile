@@ -6,7 +6,38 @@ import { ArrowRight, CheckCircle2, Clock, CreditCard, History, RefreshCw, Shield
 import { consultationApi } from '@/services/consultation.service';
 import i18n from '@/i18n';
 import type { ConsultationRenewalResponse, ConsultationSessionItem, SessionExtensionResponse } from '@/types/consultation';
+import type { TFunction } from 'i18next';
 import { formatDateTime, formatVND } from '@/utils/formatters';
+
+interface RenewalAgreementPayload {
+  id?: string | number;
+  agreementId?: string | number;
+  packageName?: string;
+  priceAmount?: number;
+  durationDays?: number;
+  validUntil?: string;
+}
+
+const CANCELLABLE_RENEWAL_STATUSES = ['REQUESTED', 'UNDER_REVIEW', 'PENDING_ACCEPTANCE', 'WAITING_PAYMENT'];
+
+function buildAgreementMessage(
+  agreement: RenewalAgreementPayload,
+  renewal: ConsultationRenewalResponse,
+  t: TFunction<'consultation'>
+): string {
+  const packageName = agreement.packageName || renewal.packageNameSnapshot || t('renewalAgreementDialog.packageFallback');
+  const price = formatVND(agreement.priceAmount ?? renewal.priceAmount ?? renewal.packagePriceSnapshot ?? 0);
+  const duration = t('renewalAgreementDialog.packageCard.duration', { count: agreement.durationDays ?? renewal.durationDays ?? 0 });
+  const validity = agreement.validUntil ? `\n${t('renewalAgreementDialog.validity.label')} ${formatDateTime(agreement.validUntil)}` : '';
+  return `${t('renewalDialog.packageLabel')} ${packageName}\n${t('renewalAgreementDialog.feeLabel')} ${price} ${duration}${validity}\n\n${t('renewalAgreementDialog.acceptTerms')}`;
+}
+
+function getRenewalPackageLabel(renewal: ConsultationRenewalResponse, t: TFunction<'consultation'>): string | null {
+  if (!renewal.packageNameSnapshot && !renewal.durationDays) return null;
+  const baseName = renewal.packageNameSnapshot || t('renewalDialog.packageFallback', { count: renewal.durationDays ?? 0 });
+  const amount = renewal.packagePriceSnapshot || renewal.priceAmount;
+  return amount ? `${baseName} (${formatVND(amount)})` : baseName;
+}
 
 interface RenewalModalProps {
   visible: boolean;
@@ -64,6 +95,205 @@ function RenewalPill({ status }: { status: string }) {
   );
 }
 
+function PendingRenewalCard({
+  renewal,
+  actionLoading,
+  onAcceptAgreement,
+  onPay,
+  onCancel,
+}: {
+  renewal: ConsultationRenewalResponse;
+  actionLoading: boolean;
+  onAcceptAgreement: (renewal: ConsultationRenewalResponse) => void;
+  onPay: (renewalId: string | number) => void;
+  onCancel: (renewalId: string | number) => void;
+}) {
+  const { t } = useTranslation('consultation');
+  const proposedEndsAt = renewal.proposedNewEndsAt || renewal.proposedEndsAt;
+  const packageLabel = getRenewalPackageLabel(renewal, t);
+  const canCancel = CANCELLABLE_RENEWAL_STATUSES.includes(renewal.status);
+  const confirmCancel = () =>
+    Alert.alert(t('renewalDialog.cancelConfirmTitle'), t('renewalDialog.cancelConfirmDescription'), [
+      { text: t('common:actions.no'), style: 'cancel' },
+      { text: t('renewalDialog.actions.cancelRequest'), style: 'destructive', onPress: () => onCancel(renewal.id) },
+    ]);
+
+  return (
+    <View className="p-4 rounded-xl border border-amber-200 bg-amber-50/60" style={{ gap: 8 }}>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center flex-1" style={{ gap: 6 }}>
+          <Shield size={18} color="#D97706" />
+          <Text className="font-semibold text-sm text-amber-950 flex-1">{t('renewalDialog.pendingRequestTitle', { id: renewal.id })}</Text>
+        </View>
+        <RenewalPill status={renewal.status} />
+      </View>
+      {proposedEndsAt ? <Row label={t('renewalDialog.proposedEndsAtLabel')} value={formatDateTime(proposedEndsAt)} /> : null}
+      {packageLabel ? <Row label={t('renewalDialog.renewalPackageLabel')} value={packageLabel} /> : null}
+      {renewal.paymentDeadline ? <Row label={t('renewalDialog.paymentDeadlineLabel')} value={formatDateTime(renewal.paymentDeadline)} color="#DC2626" /> : null}
+      {renewal.rejectionReason ? <Row label={t('renewalDialog.rejectionReasonLabel')} value={renewal.rejectionReason} color="#B91C1C" /> : null}
+
+      <View className="flex-row flex-wrap pt-1" style={{ gap: 8 }}>
+        {renewal.status === 'PENDING_ACCEPTANCE' ? (
+          <Pressable onPress={() => onAcceptAgreement(renewal)} disabled={actionLoading} className="h-9 px-3 rounded-xl bg-primary flex-row items-center active:opacity-90" style={{ gap: 6 }}>
+            <Shield size={14} color="#FFFFFF" />
+            <Text className="text-white text-xs font-bold">{t('renewalDialog.actions.viewAgreement')}</Text>
+          </Pressable>
+        ) : null}
+        {renewal.status === 'WAITING_PAYMENT' ? (
+          <Pressable onPress={() => onPay(renewal.id)} disabled={actionLoading} className="h-9 px-3 rounded-xl bg-emerald-600 flex-row items-center active:opacity-90" style={{ gap: 6 }}>
+            <CreditCard size={14} color="#FFFFFF" />
+            <Text className="text-white text-xs font-bold">{t('renewalDialog.actions.pay')}</Text>
+          </Pressable>
+        ) : null}
+        {canCancel ? (
+          <Pressable onPress={confirmCancel} disabled={actionLoading} className="h-9 px-3 rounded-xl border border-rose-200 bg-white flex-row items-center active:opacity-80">
+            <Text className="text-rose-600 text-xs font-semibold">{t('renewalDialog.actions.cancelRequest')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function RenewalManageTab({
+  session,
+  doctorName,
+  renewals,
+  unresolved,
+  isSessionActive,
+  actionLoading,
+  onAcceptAgreement,
+  onPay,
+  onCancel,
+  onRequest,
+}: {
+  session: ConsultationSessionItem;
+  doctorName: string;
+  renewals: ConsultationRenewalResponse[];
+  unresolved?: ConsultationRenewalResponse;
+  isSessionActive: boolean;
+  actionLoading: boolean;
+  onAcceptAgreement: (renewal: ConsultationRenewalResponse) => void;
+  onPay: (renewalId: string | number) => void;
+  onCancel: (renewalId: string | number) => void;
+  onRequest: () => void;
+}) {
+  const { t } = useTranslation('consultation');
+  return (
+    <>
+      <View className="p-4 rounded-xl border border-border bg-card" style={{ gap: 8 }}>
+        <View className="flex-row items-center justify-between">
+          <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.currentTermLabel')}</Text>
+          <Text className="text-xs text-muted-foreground">{t('renewalDialog.startedAt', { date: formatDateTime(session.startedAt) })}</Text>
+        </View>
+        <View className="flex-row items-center p-2.5 rounded-lg bg-muted/30" style={{ gap: 8 }}>
+          <Clock size={16} color="#0D6EFD" />
+          <Text className="text-xs text-foreground">
+            {t('renewalDialog.currentEndsAtLabel')} <Text className="font-bold text-primary">{formatDateTime(session.endsAt, t('renewalDialog.unknown'))}</Text>
+          </Text>
+        </View>
+      </View>
+
+      {unresolved ? (
+        <PendingRenewalCard
+          renewal={unresolved}
+          actionLoading={actionLoading}
+          onAcceptAgreement={onAcceptAgreement}
+          onPay={onPay}
+          onCancel={onCancel}
+        />
+      ) : isSessionActive ? (
+        <View className="p-4 rounded-xl border border-dashed border-border bg-muted/10" style={{ gap: 10 }}>
+          <View className="flex-row items-center" style={{ gap: 6 }}>
+            <CheckCircle2 size={18} color="#0D6EFD" />
+            <Text className="font-semibold text-sm text-foreground">{t('renewalDialog.requestCard.title')}</Text>
+          </View>
+          <Text className="text-xs text-muted-foreground leading-5">
+            <Trans
+              t={t}
+              i18nKey="renewalDialog.requestCard.description"
+              values={{ doctor: doctorName }}
+              components={{ strong: <Text className="font-bold text-foreground" /> }}
+            />
+          </Text>
+          <Pressable onPress={onRequest} disabled={actionLoading} className="h-11 rounded-xl bg-primary flex-row items-center justify-center active:opacity-90" style={{ gap: 8 }}>
+            {actionLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <RefreshCw size={16} color="#FFFFFF" />}
+            <Text className="text-white font-bold text-sm">{actionLoading ? t('renewalDialog.requestCard.submitting') : t('renewalDialog.requestCard.submit')}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View className="p-4 rounded-xl border border-border bg-muted/20">
+          <Text className="text-xs text-muted-foreground">{t('renewalDialog.sessionInactive')}</Text>
+        </View>
+      )}
+
+      <View className="pt-3 border-t border-border" style={{ gap: 8 }}>
+        <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.pastRequestsTitle')}</Text>
+        {renewals.length === 0 ? (
+          <Text className="text-xs text-muted-foreground italic">{t('renewalDialog.noRequests')}</Text>
+        ) : (
+          renewals.map((r) => {
+            const proposed = r.proposedNewEndsAt || r.proposedEndsAt;
+            return (
+              <View key={String(r.id)} className="p-3 rounded-lg border border-border bg-card flex-row items-center justify-between" style={{ gap: 8 }}>
+                <View className="flex-1">
+                  <Text className="text-xs font-medium text-foreground">
+                    {t('renewalDialog.requestNumber', { id: r.id })} <Text className="text-muted-foreground">({formatDateTime(r.requestedAt || r.createdAt)})</Text>
+                  </Text>
+                  {proposed ? (
+                    <Text className="text-xs text-muted-foreground">
+                      {t('renewalDialog.proposedDeadlineLabel')} <Text className="font-bold text-foreground">{formatDateTime(proposed)}</Text>
+                    </Text>
+                  ) : null}
+                </View>
+                <RenewalPill status={r.status} />
+              </View>
+            );
+          })
+        )}
+      </View>
+    </>
+  );
+}
+
+function RenewalHistoryTab({ extensions }: { extensions: SessionExtensionResponse[] }) {
+  const { t } = useTranslation('consultation');
+  return (
+    <>
+      <Text className="text-xs text-muted-foreground">{t('renewalDialog.historyIntro')}</Text>
+      {extensions.length === 0 ? (
+        <View className="py-10 items-center border border-dashed border-border rounded-xl p-4">
+          <History size={32} color="#CBD5E1" />
+          <Text className="font-medium text-xs text-foreground mt-2">{t('renewalDialog.noExtensions')}</Text>
+          <Text className="text-[11px] text-muted-foreground mt-0.5 text-center">{t('renewalDialog.noExtensionsHint')}</Text>
+        </View>
+      ) : (
+        extensions.map((ext, idx) => (
+          <View key={String(ext.id ?? `${ext.appliedAt}-${ext.newEndsAt}`)} className="p-3.5 rounded-xl border border-border bg-card" style={{ gap: 6 }}>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.extensionNumber', { number: idx + 1 })}</Text>
+              <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+                <Text className="text-[10px] font-semibold text-emerald-700">{t('renewalDialog.appliedAt', { date: formatDateTime(ext.appliedAt) })}</Text>
+              </View>
+            </View>
+            <View className="flex-row items-center" style={{ gap: 6 }}>
+              <Text className="text-xs text-muted-foreground">{formatDateTime(ext.previousEndsAt)}</Text>
+              <ArrowRight size={14} color="#0D6EFD" />
+              <Text className="text-xs font-bold text-foreground">{formatDateTime(ext.newEndsAt)}</Text>
+            </View>
+            {ext.packageNameSnapshot ? (
+              <Text className="text-[11px] text-muted-foreground">
+                {t('renewalDialog.packageLabel')} <Text className="font-bold text-foreground">{ext.packageNameSnapshot}</Text>
+                {ext.packagePriceSnapshot ? ` • ${formatVND(ext.packagePriceSnapshot)}` : ''}
+              </Text>
+            ) : null}
+          </View>
+        ))
+      )}
+    </>
+  );
+}
+
 /** Gia hạn phiên chăm sóc theo gói (luồng cũ) — giống web RenewalDialog: quản lý gia hạn + lịch sử thời hạn. */
 export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAcceptRenewalAgreement, onInitiateRenewalPayment, onCancelRenewal }: RenewalModalProps) {
   const { t } = useTranslation('consultation');
@@ -79,7 +309,10 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
     if (!sessionId) return;
     setLoading(true);
     try {
-      const [renRes, extRes] = await Promise.allSettled([consultationApi.listSessionRenewals(sessionId), consultationApi.getSessionExtensions(sessionId)]);
+      const [renRes, extRes] = await Promise.allSettled([
+        consultationApi.listSessionRenewals(sessionId),
+        consultationApi.getSessionExtensions(sessionId),
+      ]);
       if (renRes.status === 'fulfilled') {
         const data = unwrap<ConsultationRenewalResponse[]>(renRes.value);
         setRenewals(Array.isArray(data) ? data : []);
@@ -122,24 +355,15 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
 
   const handleAcceptAgreement = (renewal: ConsultationRenewalResponse) =>
     run(async () => {
-      const agreement = unwrap<{ id?: string | number; agreementId?: string | number; packageName?: string; priceAmount?: number; durationDays?: number; validUntil?: string }>(
-        await consultationApi.getRenewalAgreement(renewal.id)
-      );
+      const agreement = unwrap<RenewalAgreementPayload>(await consultationApi.getRenewalAgreement(renewal.id));
       const agreementId = agreement?.id || agreement?.agreementId;
       if (!agreementId) return false;
-      const packageName = agreement.packageName || renewal.packageNameSnapshot || t('renewalAgreementDialog.packageFallback');
-      const price = formatVND(agreement.priceAmount ?? renewal.priceAmount ?? renewal.packagePriceSnapshot ?? 0);
-      const duration = t('renewalAgreementDialog.packageCard.duration', { count: agreement.durationDays ?? renewal.durationDays ?? 0 });
-      const validity = agreement.validUntil ? `\n${t('renewalAgreementDialog.validity.label')} ${formatDateTime(agreement.validUntil)}` : '';
+      const message = buildAgreementMessage(agreement, renewal, t);
       return new Promise<boolean>((resolve) => {
-        Alert.alert(
-          t('renewalAgreementDialog.title'),
-          `${t('renewalDialog.packageLabel')} ${packageName}\n${t('renewalAgreementDialog.feeLabel')} ${price} ${duration}${validity}\n\n${t('renewalAgreementDialog.acceptTerms')}`,
-          [
-            { text: t('renewalAgreementDialog.close'), style: 'cancel', onPress: () => resolve(false) },
-            { text: t('renewalAgreementDialog.confirmAndPay'), onPress: () => onAcceptRenewalAgreement(renewal.id, agreementId).then(resolve) },
-          ]
-        );
+        Alert.alert(t('renewalAgreementDialog.title'), message, [
+          { text: t('renewalAgreementDialog.close'), style: 'cancel', onPress: () => resolve(false) },
+          { text: t('renewalAgreementDialog.confirmAndPay'), onPress: () => onAcceptRenewalAgreement(renewal.id, agreementId).then(resolve) },
+        ]);
       });
     });
 
@@ -185,153 +409,20 @@ export function RenewalModal({ visible, session, onClose, onRequestRenewal, onAc
           ) : (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 12 }}>
               {tab === 'manage' ? (
-                <>
-                  <View className="p-4 rounded-xl border border-border bg-card" style={{ gap: 8 }}>
-                    <View className="flex-row items-center justify-between">
-                      <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.currentTermLabel')}</Text>
-                      <Text className="text-xs text-muted-foreground">{t('renewalDialog.startedAt', { date: formatDateTime(session.startedAt) })}</Text>
-                    </View>
-                    <View className="flex-row items-center p-2.5 rounded-lg bg-muted/30" style={{ gap: 8 }}>
-                      <Clock size={16} color="#0D6EFD" />
-                      <Text className="text-xs text-foreground">
-                        {t('renewalDialog.currentEndsAtLabel')} <Text className="font-bold text-primary">{formatDateTime(session.endsAt, t('renewalDialog.unknown'))}</Text>
-                      </Text>
-                    </View>
-                  </View>
-
-                  {unresolved ? (
-                    <View className="p-4 rounded-xl border border-amber-200 bg-amber-50/60" style={{ gap: 8 }}>
-                      <View className="flex-row items-center justify-between">
-                        <View className="flex-row items-center flex-1" style={{ gap: 6 }}>
-                          <Shield size={18} color="#D97706" />
-                          <Text className="font-semibold text-sm text-amber-950 flex-1">{t('renewalDialog.pendingRequestTitle', { id: unresolved.id })}</Text>
-                        </View>
-                        <RenewalPill status={unresolved.status} />
-                      </View>
-                      {unresolved.proposedNewEndsAt || unresolved.proposedEndsAt ? (
-                        <Row label={t('renewalDialog.proposedEndsAtLabel')} value={formatDateTime(unresolved.proposedNewEndsAt || unresolved.proposedEndsAt)} />
-                      ) : null}
-                      {unresolved.packageNameSnapshot || unresolved.durationDays ? (
-                        <Row
-                          label={t('renewalDialog.renewalPackageLabel')}
-                          value={`${unresolved.packageNameSnapshot || t('renewalDialog.packageFallback', { count: unresolved.durationDays ?? 0 })}${
-                            unresolved.packagePriceSnapshot || unresolved.priceAmount ? ` (${formatVND(unresolved.packagePriceSnapshot || unresolved.priceAmount)})` : ''
-                          }`}
-                        />
-                      ) : null}
-                      {unresolved.paymentDeadline ? <Row label={t('renewalDialog.paymentDeadlineLabel')} value={formatDateTime(unresolved.paymentDeadline)} color="#DC2626" /> : null}
-                      {unresolved.rejectionReason ? <Row label={t('renewalDialog.rejectionReasonLabel')} value={unresolved.rejectionReason} color="#B91C1C" /> : null}
-
-                      <View className="flex-row flex-wrap pt-1" style={{ gap: 8 }}>
-                        {unresolved.status === 'PENDING_ACCEPTANCE' ? (
-                          <Pressable onPress={() => void handleAcceptAgreement(unresolved)} disabled={actionLoading} className="h-9 px-3 rounded-xl bg-primary flex-row items-center active:opacity-90" style={{ gap: 6 }}>
-                            <Shield size={14} color="#FFFFFF" />
-                            <Text className="text-white text-xs font-bold">{t('renewalDialog.actions.viewAgreement')}</Text>
-                          </Pressable>
-                        ) : null}
-                        {unresolved.status === 'WAITING_PAYMENT' ? (
-                          <Pressable onPress={() => void run(() => onInitiateRenewalPayment(unresolved.id))} disabled={actionLoading} className="h-9 px-3 rounded-xl bg-emerald-600 flex-row items-center active:opacity-90" style={{ gap: 6 }}>
-                            <CreditCard size={14} color="#FFFFFF" />
-                            <Text className="text-white text-xs font-bold">{t('renewalDialog.actions.pay')}</Text>
-                          </Pressable>
-                        ) : null}
-                        {['REQUESTED', 'UNDER_REVIEW', 'PENDING_ACCEPTANCE', 'WAITING_PAYMENT'].includes(unresolved.status) ? (
-                          <Pressable
-                            onPress={() =>
-                              Alert.alert(t('renewalDialog.cancelConfirmTitle'), t('renewalDialog.cancelConfirmDescription'), [
-                                { text: t('common:actions.no'), style: 'cancel' },
-                                { text: t('renewalDialog.actions.cancelRequest'), style: 'destructive', onPress: () => void run(() => onCancelRenewal(unresolved.id)) },
-                              ])
-                            }
-                            disabled={actionLoading}
-                            className="h-9 px-3 rounded-xl border border-rose-200 bg-white flex-row items-center active:opacity-80"
-                          >
-                            <Text className="text-rose-600 text-xs font-semibold">{t('renewalDialog.actions.cancelRequest')}</Text>
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    </View>
-                  ) : isSessionActive ? (
-                    <View className="p-4 rounded-xl border border-dashed border-border bg-muted/10" style={{ gap: 10 }}>
-                      <View className="flex-row items-center" style={{ gap: 6 }}>
-                        <CheckCircle2 size={18} color="#0D6EFD" />
-                        <Text className="font-semibold text-sm text-foreground">{t('renewalDialog.requestCard.title')}</Text>
-                      </View>
-                      <Text className="text-xs text-muted-foreground leading-5">
-                        <Trans
-                          t={t}
-                          i18nKey="renewalDialog.requestCard.description"
-                          values={{ doctor: doctorName }}
-                          components={{ strong: <Text className="font-bold text-foreground" /> }}
-                        />
-                      </Text>
-                      <Pressable onPress={() => void run(() => onRequestRenewal(session.id))} disabled={actionLoading} className="h-11 rounded-xl bg-primary flex-row items-center justify-center active:opacity-90" style={{ gap: 8 }}>
-                        {actionLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <RefreshCw size={16} color="#FFFFFF" />}
-                        <Text className="text-white font-bold text-sm">{actionLoading ? t('renewalDialog.requestCard.submitting') : t('renewalDialog.requestCard.submit')}</Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <View className="p-4 rounded-xl border border-border bg-muted/20">
-                      <Text className="text-xs text-muted-foreground">{t('renewalDialog.sessionInactive')}</Text>
-                    </View>
-                  )}
-
-                  <View className="pt-3 border-t border-border" style={{ gap: 8 }}>
-                    <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.pastRequestsTitle')}</Text>
-                    {renewals.length === 0 ? (
-                      <Text className="text-xs text-muted-foreground italic">{t('renewalDialog.noRequests')}</Text>
-                    ) : (
-                      renewals.map((r) => (
-                        <View key={String(r.id)} className="p-3 rounded-lg border border-border bg-card flex-row items-center justify-between" style={{ gap: 8 }}>
-                          <View className="flex-1">
-                            <Text className="text-xs font-medium text-foreground">
-                              {t('renewalDialog.requestNumber', { id: r.id })} <Text className="text-muted-foreground">({formatDateTime(r.requestedAt || r.createdAt)})</Text>
-                            </Text>
-                            {r.proposedNewEndsAt || r.proposedEndsAt ? (
-                              <Text className="text-xs text-muted-foreground">
-                                {t('renewalDialog.proposedDeadlineLabel')} <Text className="font-bold text-foreground">{formatDateTime(r.proposedNewEndsAt || r.proposedEndsAt)}</Text>
-                              </Text>
-                            ) : null}
-                          </View>
-                          <RenewalPill status={r.status} />
-                        </View>
-                      ))
-                    )}
-                  </View>
-                </>
+                <RenewalManageTab
+                  session={session}
+                  doctorName={doctorName}
+                  renewals={renewals}
+                  unresolved={unresolved}
+                  isSessionActive={isSessionActive}
+                  actionLoading={actionLoading}
+                  onAcceptAgreement={(r) => void handleAcceptAgreement(r)}
+                  onPay={(id) => void run(() => onInitiateRenewalPayment(id))}
+                  onCancel={(id) => void run(() => onCancelRenewal(id))}
+                  onRequest={() => void run(() => onRequestRenewal(session.id))}
+                />
               ) : (
-                <>
-                  <Text className="text-xs text-muted-foreground">{t('renewalDialog.historyIntro')}</Text>
-                  {extensions.length === 0 ? (
-                    <View className="py-10 items-center border border-dashed border-border rounded-xl p-4">
-                      <History size={32} color="#CBD5E1" />
-                      <Text className="font-medium text-xs text-foreground mt-2">{t('renewalDialog.noExtensions')}</Text>
-                      <Text className="text-[11px] text-muted-foreground mt-0.5 text-center">{t('renewalDialog.noExtensionsHint')}</Text>
-                    </View>
-                  ) : (
-                    extensions.map((ext, idx) => (
-                      <View key={String(ext.id ?? `${ext.appliedAt}-${ext.newEndsAt}`)} className="p-3.5 rounded-xl border border-border bg-card" style={{ gap: 6 }}>
-                        <View className="flex-row items-center justify-between">
-                          <Text className="text-xs font-semibold text-foreground">{t('renewalDialog.extensionNumber', { number: idx + 1 })}</Text>
-                          <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
-                            <Text className="text-[10px] font-semibold text-emerald-700">{t('renewalDialog.appliedAt', { date: formatDateTime(ext.appliedAt) })}</Text>
-                          </View>
-                        </View>
-                        <View className="flex-row items-center" style={{ gap: 6 }}>
-                          <Text className="text-xs text-muted-foreground">{formatDateTime(ext.previousEndsAt)}</Text>
-                          <ArrowRight size={14} color="#0D6EFD" />
-                          <Text className="text-xs font-bold text-foreground">{formatDateTime(ext.newEndsAt)}</Text>
-                        </View>
-                        {ext.packageNameSnapshot ? (
-                          <Text className="text-[11px] text-muted-foreground">
-                            {t('renewalDialog.packageLabel')} <Text className="font-bold text-foreground">{ext.packageNameSnapshot}</Text>
-                            {ext.packagePriceSnapshot ? ` • ${formatVND(ext.packagePriceSnapshot)}` : ''}
-                          </Text>
-                        ) : null}
-                      </View>
-                    ))
-                  )}
-                </>
+                <RenewalHistoryTab extensions={extensions} />
               )}
             </ScrollView>
           )}

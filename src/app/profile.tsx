@@ -7,11 +7,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import {
   CalendarDays,
   ChevronLeft,
-  CreditCard,
   Edit2,
-  Eye,
-  EyeOff,
-  HeartHandshake,
   Mail,
   MapPin,
   Phone,
@@ -40,19 +36,12 @@ const STATUS_BADGE_FALLBACK = { bg: '#F1F5F9', text: '#334155', border: '#E2E8F0
 
 const GENDER_KEYS = ['MALE', 'FEMALE', 'OTHER'] as const;
 
-/** Che số nhạy cảm, chỉ để lại 4 ký tự cuối (giống web). */
-const mask = (val: string | undefined, notProvided: string) =>
-  !val ? notProvided : val.length <= 4 ? '****' : `${'*'.repeat(Math.max(4, val.length - 4))}${val.slice(-4)}`;
-
 interface FormState {
   displayName: string;
   phone: string;
   dateOfBirth: string;
   gender: string;
   address: string;
-  citizenId: string;
-  bankAccount: string;
-  healthInsuranceNumber: string;
 }
 
 const toForm = (u: UserProfile): FormState => ({
@@ -61,9 +50,6 @@ const toForm = (u: UserProfile): FormState => ({
   dateOfBirth: u.dateOfBirth || '',
   gender: u.gender || '',
   address: u.address || '',
-  citizenId: u.citizenId || '',
-  bankAccount: u.bankAccount || '',
-  healthInsuranceNumber: u.healthInsuranceNumber || '',
 });
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -111,7 +97,7 @@ function Field({ label, value, onChange, placeholder, required, keyboardType, ma
   );
 }
 
-/** Hồ sơ tài khoản (giống web /app/general/profile): xem + chỉnh sửa thông tin cá nhân và định danh. */
+/** Hồ sơ tài khoản (giống web /app/general/profile): xem + chỉnh sửa thông tin cá nhân. */
 export default function ProfileScreen() {
   const { t } = useTranslation('profile');
   const router = useRouter();
@@ -119,10 +105,8 @@ export default function ProfileScreen() {
   const authUser = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const [editing, setEditing] = useState(false);
-  const [showSensitive, setShowSensitive] = useState(false);
   const [form, setForm] = useState<FormState | null>(null);
 
-  const notProvided = t('card.notProvided');
   const genderLabel = (g?: string) => (g && GENDER_KEYS.includes(g as (typeof GENDER_KEYS)[number]) ? t(`gender.${g}`) : t('card.notSpecified'));
 
   const { data: profile, isLoading, error, refetch, isFetching } = useQuery({
@@ -156,16 +140,12 @@ export default function ProfileScreen() {
     if (name.length > 120) return Alert.alert(t('validation.invalidTitle'), t('validation.displayNameTooLong'));
     if (form.phone.trim().length > 30) return Alert.alert(t('validation.invalidTitle'), t('validation.phoneTooLong'));
     if (form.dateOfBirth.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(form.dateOfBirth.trim())) return Alert.alert(t('validation.invalidTitle'), t('validation.dateOfBirthFormat'));
-    if (form.citizenId.trim().length > 20) return Alert.alert(t('validation.invalidTitle'), t('validation.citizenIdTooLong'));
     saveMutation.mutate({
       displayName: name,
       phone: form.phone.trim() || undefined,
       dateOfBirth: form.dateOfBirth.trim() || undefined,
       gender: form.gender || undefined,
       address: form.address.trim() || undefined,
-      citizenId: form.citizenId.trim() || undefined,
-      bankAccount: form.bankAccount.trim() || undefined,
-      healthInsuranceNumber: form.healthInsuranceNumber.trim() || undefined,
     });
   };
 
@@ -233,32 +213,6 @@ export default function ProfileScreen() {
           <InfoRow icon={<MapPin size={16} color="#0D6EFD" />} label={t('fields.address')} value={profile.address || t('card.noAddress')} last />
         </Section>
 
-        <Section title={t('view.identityTitle')}>
-          <Pressable onPress={() => setShowSensitive((v) => !v)} className="flex-row items-center self-end mb-1 active:opacity-70" style={{ gap: 4 }}>
-            {showSensitive ? <EyeOff size={14} color="#0D6EFD" /> : <Eye size={14} color="#0D6EFD" />}
-            <Text className="text-xs font-semibold text-primary">{showSensitive ? t('view.hideSensitive') : t('view.showSensitive')}</Text>
-          </Pressable>
-          <InfoRow icon={<CreditCard size={16} color="#0D6EFD" />} label={t('view.citizenId')} value={showSensitive ? profile.citizenId || notProvided : mask(profile.citizenId, notProvided)} />
-          <InfoRow icon={<CreditCard size={16} color="#0D6EFD" />} label={t('fields.bankAccount')} value={showSensitive ? profile.bankAccount || notProvided : mask(profile.bankAccount, notProvided)} />
-          <InfoRow icon={<HeartHandshake size={16} color="#0D6EFD" />} label={t('fields.healthInsurance')} value={showSensitive ? profile.healthInsuranceNumber || notProvided : mask(profile.healthInsuranceNumber, notProvided)} last />
-          <View className="flex-row mt-3" style={{ gap: 10 }}>
-            {[
-              { key: 'front', label: t('cccd.front'), url: profile.identityCardFrontUrl, rotate: profile.identityCardFrontRotate },
-              { key: 'back', label: t('cccd.back'), url: profile.identityCardBackUrl, rotate: profile.identityCardBackRotate },
-            ].map((side) => (
-              <View key={side.key} className="flex-1 rounded-2xl border border-dashed border-border bg-muted/30 p-2 items-center" style={{ gap: 6 }}>
-                <Text className="text-[11px] font-semibold text-foreground">{side.label}</Text>
-                {side.url ? (
-                  <Image source={{ uri: side.url }} style={{ width: '100%', aspectRatio: 1.58, borderRadius: 10, transform: [{ rotate: `${side.rotate || 0}deg` }] }} contentFit="cover" />
-                ) : (
-                  <Text className="text-[11px] text-muted-foreground py-6">{t('cccd.notUploaded')}</Text>
-                )}
-              </View>
-            ))}
-          </View>
-          <Text className="text-[11px] text-muted-foreground mt-2">{t('cccd.webOnlyNote')}</Text>
-        </Section>
-
         <Section title={t('view.securityTitle')}>
           <InfoRow icon={<CalendarDays size={16} color="#0D6EFD" />} label={t('view.joinedAt')} value={formatDateTime(profile.createdAt, t('card.notSpecified'))} />
           <InfoRow icon={<RefreshCw size={16} color="#0D6EFD" />} label={t('view.lastUpdated')} value={formatDateTime(profile.updatedAt, t('card.notSpecified'))} last />
@@ -297,11 +251,6 @@ export default function ProfileScreen() {
           </View>
         </View>
         <Field label={t('fields.address')} value={form.address} onChange={set('address')} placeholder={t('form.addressPlaceholder')} multiline />
-
-        <Text className="text-xs font-bold text-muted-foreground uppercase tracking-wider mt-2">{t('form.section2')}</Text>
-        <Field label={t('fields.citizenId')} value={form.citizenId} onChange={set('citizenId')} placeholder={t('form.citizenIdPlaceholder')} keyboardType="numeric" maxLength={20} />
-        <Field label={t('fields.bankAccount')} value={form.bankAccount} onChange={set('bankAccount')} placeholder={t('form.bankAccountPlaceholder')} />
-        <Field label={t('fields.healthInsurance')} value={form.healthInsuranceNumber} onChange={set('healthInsuranceNumber')} placeholder={t('form.healthInsurancePlaceholder')} />
 
         <View className="flex-row pt-2" style={{ gap: 10 }}>
           <Pressable onPress={() => setEditing(false)} disabled={saveMutation.isPending} className="flex-1 h-11 rounded-xl border border-border bg-background items-center justify-center active:opacity-80">

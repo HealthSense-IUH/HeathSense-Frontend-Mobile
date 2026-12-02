@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  FlatList,
   Pressable,
-  ScrollView,
   Text,
   View,
   useWindowDimensions,
@@ -395,6 +395,36 @@ export function LifestyleNavCard({
   );
 }
 
+function getTimeOfDayHeroTheme(hour: number): {
+  artKey: LifestyleArtKey;
+  heroColors: [string, string, string];
+  accentColor: string;
+  borderColor: string;
+} {
+  if (hour >= 5 && hour < 12) {
+    return {
+      artKey: 'familyPark',
+      heroColors: ['#E6FAF1', '#FFFFFF', '#FFF7E4'],
+      accentColor: '#16A37A',
+      borderColor: '#BCECD8',
+    };
+  }
+  if (hour >= 12 && hour < 18) {
+    return {
+      artKey: 'kidsActive',
+      heroColors: ['#E8F6FE', '#FFFFFF', '#E9FAF3'],
+      accentColor: '#1877D2',
+      borderColor: '#C2E2FA',
+    };
+  }
+  return {
+    artKey: 'familySleepPeace',
+    heroColors: ['#F1EEFF', '#FFFFFF', '#EAF5FE'],
+    accentColor: '#7A61DF',
+    borderColor: '#D9CFFB',
+  };
+}
+
 /** Banner chào theo giờ trong ngày nền pastel sáng hài hòa với tranh minh họa. */
 export function MemberGreetingHero({
   hour,
@@ -419,24 +449,8 @@ export function MemberGreetingHero({
   onPressConsult?: () => void;
   footerSlot?: React.ReactNode;
 }) {
-  const artKey: LifestyleArtKey =
-    hour >= 5 && hour < 12
-      ? 'familyPark'
-      : hour >= 12 && hour < 18
-        ? 'kidsActive'
-        : 'familySleepPeace';
-
-  const heroColors: [string, string, string] =
-    hour >= 5 && hour < 12
-      ? ['#E6FAF1', '#FFFFFF', '#FFF7E4']
-      : hour >= 12 && hour < 18
-        ? ['#E8F6FE', '#FFFFFF', '#E9FAF3']
-        : ['#F1EEFF', '#FFFFFF', '#EAF5FE'];
-
-  const accentColor =
-    hour >= 5 && hour < 12 ? '#16A37A' : hour >= 12 && hour < 18 ? '#1877D2' : '#7A61DF';
-  const borderColor =
-    hour >= 5 && hour < 12 ? '#BCECD8' : hour >= 12 && hour < 18 ? '#C2E2FA' : '#D9CFFB';
+  const { artKey, heroColors, accentColor, borderColor } = getTimeOfDayHeroTheme(hour);
+  const showActions = Boolean(historyCta && consultCta && onPressHistory && onPressConsult);
 
   return (
     <View
@@ -493,7 +507,7 @@ export function MemberGreetingHero({
 
         {footerSlot ? <View className="mt-3">{footerSlot}</View> : null}
 
-        {historyCta && consultCta && onPressHistory && onPressConsult ? (
+        {showActions ? (
           <View className="flex-row mt-3.5" style={{ gap: 8 }}>
             <Pressable
               onPress={onPressHistory}
@@ -580,6 +594,43 @@ export interface AuthCarouselSlide {
   description: string;
 }
 
+function AuthCarouselSlideView({ slide, slideWidth }: { slide: AuthCarouselSlide; slideWidth: number }) {
+  const palette = TONE_MAP[slide.tone];
+  return (
+    <View style={{ width: slideWidth }} className="items-center">
+      <View style={{ width: slideWidth, paddingHorizontal: 16 }} className="items-center">
+        <Image
+          source={LIFESTYLE_ART[slide.art]}
+          style={{ width: '100%', aspectRatio: 4 / 3 }}
+          contentFit="contain"
+          cachePolicy="memory-disk"
+          transition={0}
+        />
+      </View>
+
+      <View className="w-full px-7 pt-5 items-center" style={{ gap: 10 }}>
+        <View
+          className="rounded-full border px-3.5 py-1"
+          style={{ backgroundColor: palette.pillBg, borderColor: palette.pillBorder }}
+        >
+          <Text
+            className="text-[10.5px] font-bold uppercase tracking-wider"
+            style={{ color: palette.pillText }}
+          >
+            {slide.badge}
+          </Text>
+        </View>
+        <Text className="text-[22px] font-extrabold text-[#132A42] text-center leading-7">
+          {slide.title}
+        </Text>
+        <Text className="text-[13px] text-[#4C6378] text-center leading-5 max-w-[320px]">
+          {slide.description}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /** Carousel minh hoạ full màn hình ở màn hình chào Đăng nhập (không bọc card, tự chuyển mượt + vuốt tay). */
 export function AuthIllustrationCarousel({
   slides,
@@ -589,7 +640,7 @@ export function AuthIllustrationCarousel({
   paused?: boolean;
 }) {
   const { width } = useWindowDimensions();
-  const scrollRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList<AuthCarouselSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
   const isDraggingRef = useRef(false);
@@ -600,7 +651,7 @@ export function AuthIllustrationCarousel({
     (index: number) => {
       activeIndexRef.current = index;
       setActiveIndex(index);
-      scrollRef.current?.scrollTo({ x: index * slideWidth, animated: true });
+      listRef.current?.scrollToOffset({ offset: index * slideWidth, animated: true });
     },
     [slideWidth]
   );
@@ -625,14 +676,33 @@ export function AuthIllustrationCarousel({
     [slideWidth, slides.length]
   );
 
+  const getItemLayout = useCallback(
+    (_: ArrayLike<AuthCarouselSlide> | null | undefined, index: number) => ({
+      length: slideWidth,
+      offset: slideWidth * index,
+      index,
+    }),
+    [slideWidth]
+  );
+
+  const renderSlideItem = useCallback(
+    ({ item }: { item: AuthCarouselSlide }) => (
+      <AuthCarouselSlideView slide={item} slideWidth={slideWidth} />
+    ),
+    [slideWidth]
+  );
+
   return (
     <View style={{ width: slideWidth, flex: 1, justifyContent: 'center' }}>
       <View style={{ width: slideWidth }}>
-        <ScrollView
-          ref={scrollRef}
+        <FlatList
+          ref={listRef}
+          data={slides}
+          keyExtractor={(item) => item.key}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          getItemLayout={getItemLayout}
           onScrollBeginDrag={() => {
             isDraggingRef.current = true;
           }}
@@ -641,44 +711,8 @@ export function AuthIllustrationCarousel({
           }}
           onMomentumScrollEnd={handleMomentumEnd}
           decelerationRate="fast"
-        >
-          {slides.map((slide) => {
-            const palette = TONE_MAP[slide.tone];
-            return (
-              <View key={slide.key} style={{ width: slideWidth }} className="items-center">
-                <View style={{ width: slideWidth, paddingHorizontal: 16 }} className="items-center">
-                  <Image
-                    source={LIFESTYLE_ART[slide.art]}
-                    style={{ width: '100%', aspectRatio: 4 / 3 }}
-                    contentFit="contain"
-                    cachePolicy="memory-disk"
-                    transition={0}
-                  />
-                </View>
-
-                <View className="w-full px-7 pt-5 items-center" style={{ gap: 10 }}>
-                  <View
-                    className="rounded-full border px-3.5 py-1"
-                    style={{ backgroundColor: palette.pillBg, borderColor: palette.pillBorder }}
-                  >
-                    <Text
-                      className="text-[10.5px] font-bold uppercase tracking-wider"
-                      style={{ color: palette.pillText }}
-                    >
-                      {slide.badge}
-                    </Text>
-                  </View>
-                  <Text className="text-[22px] font-extrabold text-[#132A42] text-center leading-7">
-                    {slide.title}
-                  </Text>
-                  <Text className="text-[13px] text-[#4C6378] text-center leading-5 max-w-[320px]">
-                    {slide.description}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-        </ScrollView>
+          renderItem={renderSlideItem}
+        />
       </View>
 
       {/* Dot pagination căn giữa tuyệt đối */}

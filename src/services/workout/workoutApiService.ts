@@ -1,100 +1,12 @@
 import axiosClient from '@/utils/axiosClient';
 import { ApiResponse } from '@/types/authentication';
 import {
-  Exercise,
-  ExerciseCategory,
-  WorkoutRoutine,
   WorkoutSession,
   WeeklyStatsSummary,
   DailyActivityStats,
 } from './workoutTypes';
 
 export const workoutApiService = {
-  /**
-   * Lấy danh sách bài tập từ Backend
-   */
-  async getExercises(category?: ExerciseCategory, query?: string): Promise<Exercise[]> {
-    try {
-      const params: Record<string, string> = {};
-      if (category && category !== 'ALL' as any) params.category = category;
-      if (query && query.trim().length > 0) params.query = query.trim();
-
-      const res = await axiosClient.get<ApiResponse<any>>('/api/workouts/exercises', { params });
-      return (res.data?.data || res.data || []) as Exercise[];
-    } catch (error) {
-      console.warn('API getExercises failed, fallback to local MMKV:', error);
-      throw error;
-    }
-  },
-
-  /**
-   * Tạo bài tập tùy chỉnh mới
-   */
-  async createCustomExercise(data: {
-    name: string;
-    category: ExerciseCategory;
-    trackingType: string;
-    metRate?: number;
-    iconName?: string;
-    description?: string;
-  }): Promise<Exercise> {
-    const res = await axiosClient.post<ApiResponse<any>>('/api/workouts/exercises', data);
-    return (res.data?.data || res.data) as Exercise;
-  },
-
-  /**
-   * Xóa bài tập tùy chỉnh
-   */
-  async deleteCustomExercise(id: string | number): Promise<void> {
-    await axiosClient.delete(`/api/workouts/exercises/${id}`);
-  },
-
-  /**
-   * Lấy danh sách mã bài tập yêu thích (tối đa 3)
-   */
-  async getFavorites(): Promise<string[]> {
-    const res = await axiosClient.get<ApiResponse<string[]>>('/api/workouts/favorites');
-    return (res.data?.data || res.data || []) as string[];
-  },
-
-  /**
-   * Bật/tắt yêu thích (Ràng buộc tối đa 3)
-   */
-  async toggleFavorite(exerciseCode: string): Promise<boolean> {
-    const res = await axiosClient.put<ApiResponse<boolean>>(`/api/workouts/favorites/${exerciseCode}`);
-    return Boolean(res.data?.data ?? res.data);
-  },
-
-  /**
-   * Lấy danh sách lịch trình (Routines)
-   */
-  async getRoutines(): Promise<WorkoutRoutine[]> {
-    const res = await axiosClient.get<ApiResponse<any>>('/api/workouts/routines');
-    return (res.data?.data || res.data || []) as WorkoutRoutine[];
-  },
-
-  /**
-   * Tạo lịch trình mới
-   */
-  async createRoutine(routine: {
-    name: string;
-    hasWarmup: boolean;
-    warmupDurationSec?: number;
-    hasCooldown: boolean;
-    cooldownDurationSec?: number;
-    itemsJson?: string;
-  }): Promise<WorkoutRoutine> {
-    const res = await axiosClient.post<ApiResponse<any>>('/api/workouts/routines', routine);
-    return (res.data?.data || res.data) as WorkoutRoutine;
-  },
-
-  /**
-   * Xóa lịch trình
-   */
-  async deleteRoutine(id: string | number): Promise<void> {
-    await axiosClient.delete(`/api/workouts/routines/${id}`);
-  },
-
   /**
    * Lưu phiên tập luyện lên Backend Database
    */

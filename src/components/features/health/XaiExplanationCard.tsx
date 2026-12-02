@@ -71,6 +71,228 @@ function resolveExplanation(features: HrvFeatures): XaiExplanation | null {
   };
 }
 
+type XaiFactor = NonNullable<XaiExplanation['topFactors']>[number];
+
+const CONSENSUS_CONFIG = {
+  high: {
+    bg: 'bg-emerald-50 border-emerald-200',
+    text: 'text-emerald-700',
+    color: '#047857',
+    labelKey: 'recordDetail.xai.consensusHigh',
+  },
+  moderate: {
+    bg: 'bg-amber-50 border-amber-200',
+    text: 'text-amber-700',
+    color: '#B45309',
+    labelKey: 'recordDetail.xai.consensusModerate',
+  },
+  low: {
+    bg: 'bg-rose-50 border-rose-200',
+    text: 'text-rose-700',
+    color: '#BE123C',
+    labelKey: 'recordDetail.xai.consensusLow',
+  },
+} as const;
+
+function getBarColor(pct: number): string {
+  if (pct >= 70) return '#E11D48';
+  if (pct >= 40) return '#D97706';
+  return '#10B981';
+}
+
+function XaiHeader({ xai }: { xai: XaiExplanation }) {
+  const { t } = useTranslation('health');
+  const consensusMeta =
+    xai.consensus === 'high'
+      ? CONSENSUS_CONFIG.high
+      : xai.consensus === 'moderate'
+        ? CONSENSUS_CONFIG.moderate
+        : CONSENSUS_CONFIG.low;
+
+  return (
+    <View style={{ gap: 6 }}>
+      <View className="flex-row items-center" style={{ gap: 6 }}>
+        <Sparkles size={14} color="#0D6EFD" />
+        <Text className="text-xs font-bold text-slate-900 uppercase tracking-wider flex-1">
+          {t('recordDetail.xai.title')}
+        </Text>
+      </View>
+      <Text className="text-[11px] text-slate-500">
+        {xai.windowRangeS
+          ? t('recordDetail.xai.subtitleWindow', {
+              start: Math.round(xai.windowRangeS[0]),
+              end: Math.round(xai.windowRangeS[1]),
+            })
+          : t('recordDetail.xai.subtitle')}
+      </Text>
+      {xai.consensus && typeof xai.sigmaDis === 'number' ? (
+        <View className="flex-row">
+          <View
+            className={`flex-row items-center rounded-full border px-2.5 py-1 ${consensusMeta.bg}`}
+            style={{ gap: 5 }}
+          >
+            {xai.consensus === 'high' ? (
+              <CheckCircle2 size={12} color={consensusMeta.color} />
+            ) : (
+              <AlertTriangle size={12} color={consensusMeta.color} />
+            )}
+            <Text className={`text-[11px] font-semibold ${consensusMeta.text}`}>
+              {t(consensusMeta.labelKey)} (σ = {xai.sigmaDis.toFixed(3)})
+            </Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function XaiBaseModelsSection({ baseModels }: { baseModels?: XaiBaseModel[] }) {
+  const { t } = useTranslation('health');
+  if (!baseModels || baseModels.length === 0) return null;
+
+  return (
+    <View style={{ gap: 6 }}>
+      <Text className="text-[11px] font-semibold text-slate-600">
+        {t('recordDetail.xai.baseModelsTitle')}
+      </Text>
+      <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+        {baseModels.map((model) => {
+          const pct = Math.min(100, Math.max(0, model.probability * 100));
+          return (
+            <View
+              key={model.name}
+              className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"
+              style={{ minWidth: '30%', flexGrow: 1 }}
+            >
+              <View className="flex-row items-center justify-between" style={{ gap: 4 }}>
+                <Text className="text-[11px] font-semibold text-slate-700" numberOfLines={1}>
+                  {MODEL_DISPLAY_NAME[model.name] ?? model.name}
+                </Text>
+                <Text className="text-xs font-bold text-slate-900">
+                  {pct.toFixed(1)}%
+                </Text>
+              </View>
+              <View className="mt-1.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                <View
+                  style={{
+                    width: `${Number(pct.toFixed(1))}%`,
+                    height: '100%',
+                    borderRadius: 999,
+                    backgroundColor: getBarColor(pct),
+                  }}
+                />
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function XaiFactorRow({
+  factor,
+  maxAbsContribution,
+}: {
+  factor: XaiFactor;
+  maxAbsContribution: number;
+}) {
+  const { t } = useTranslation('health');
+  const meta = FEATURE_META[factor.feature];
+  const displayLabel = meta ? t(meta.labelKey) : factor.feature;
+  const formattedVal = meta
+    ? `${factor.value.toFixed(meta.decimals)}${meta.unit ? ` ${meta.unit}` : ''}`
+    : factor.value.toFixed(2);
+  const pctImpact = factor.contribution * 100;
+  const widthPct = Math.max(
+    6,
+    Math.min(100, (Math.abs(factor.contribution) / maxAbsContribution) * 100),
+  );
+  const isAfib = factor.direction === 'afib';
+
+  return (
+    <View
+      className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2"
+      style={{ gap: 6 }}
+    >
+      <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+        <View className="flex-1">
+          <Text className="text-xs font-semibold text-slate-900" numberOfLines={1}>
+            {displayLabel}
+          </Text>
+          <Text className="text-[10px] text-slate-500 mt-0.5">
+            {factor.feature} = {formattedVal}
+          </Text>
+        </View>
+        <View className="flex-row items-center" style={{ gap: 2 }}>
+          {isAfib ? (
+            <ArrowUpRight size={13} color="#E11D48" />
+          ) : (
+            <ArrowDownRight size={13} color="#047857" />
+          )}
+          <Text
+            className={`text-xs font-bold ${
+              isAfib ? 'text-rose-600' : 'text-emerald-700'
+            }`}
+          >
+            {pctImpact >= 0 ? `+${pctImpact.toFixed(1)}%` : `${pctImpact.toFixed(1)}%`}
+          </Text>
+        </View>
+      </View>
+      <View className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+        <View
+          style={{
+            width: `${Number(widthPct.toFixed(1))}%`,
+            height: '100%',
+            borderRadius: 999,
+            backgroundColor: isAfib ? '#E11D48' : '#10B981',
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function XaiTopFactorsSection({ topFactors }: { topFactors?: XaiFactor[] }) {
+  const { t } = useTranslation('health');
+  if (!topFactors || topFactors.length === 0) return null;
+
+  const maxAbsContribution = Math.max(
+    0.05,
+    ...topFactors.map((f) => Math.abs(f.contribution)),
+  );
+
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ gap: 4 }}>
+        <Text className="text-[11px] font-semibold text-slate-600">
+          {t('recordDetail.xai.factorsTitle')}
+        </Text>
+        <View className="flex-row items-center flex-wrap" style={{ gap: 12 }}>
+          <View className="flex-row items-center" style={{ gap: 4 }}>
+            <View className="w-2 h-2 rounded-full bg-rose-500" />
+            <Text className="text-[10px] text-slate-500">{t('recordDetail.xai.legendAfib')}</Text>
+          </View>
+          <View className="flex-row items-center" style={{ gap: 4 }}>
+            <View className="w-2 h-2 rounded-full bg-emerald-500" />
+            <Text className="text-[10px] text-slate-500">{t('recordDetail.xai.legendNormal')}</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={{ gap: 8 }}>
+        {topFactors.map((factor) => (
+          <XaiFactorRow
+            key={factor.feature}
+            factor={factor}
+            maxAbsContribution={maxAbsContribution}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 interface XaiExplanationCardProps {
   features: HrvFeatures;
 }
@@ -80,184 +302,11 @@ export function XaiExplanationCard({ features }: XaiExplanationCardProps) {
   const xai = resolveExplanation(features);
   if (!xai) return null;
 
-  const maxAbsContribution = Math.max(
-    0.05,
-    ...(xai.topFactors ?? []).map((f) => Math.abs(f.contribution)),
-  );
-
-  const consensusStyle =
-    xai.consensus === 'high'
-      ? { bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-700', color: '#047857' }
-      : xai.consensus === 'moderate'
-        ? { bg: 'bg-amber-50 border-amber-200', text: 'text-amber-700', color: '#B45309' }
-        : { bg: 'bg-rose-50 border-rose-200', text: 'text-rose-700', color: '#BE123C' };
-
-  const consensusLabel =
-    xai.consensus === 'high'
-      ? t('recordDetail.xai.consensusHigh')
-      : xai.consensus === 'moderate'
-        ? t('recordDetail.xai.consensusModerate')
-        : t('recordDetail.xai.consensusLow');
-
   return (
     <View className="rounded-2xl bg-white border border-slate-200 p-4" style={[shadow, { gap: 12 }]}>
-      {/* Header */}
-      <View style={{ gap: 6 }}>
-        <View className="flex-row items-center" style={{ gap: 6 }}>
-          <Sparkles size={14} color="#0D6EFD" />
-          <Text className="text-xs font-bold text-slate-900 uppercase tracking-wider flex-1">
-            {t('recordDetail.xai.title')}
-          </Text>
-        </View>
-        <Text className="text-[11px] text-slate-500">
-          {xai.windowRangeS
-            ? t('recordDetail.xai.subtitleWindow', {
-                start: Math.round(xai.windowRangeS[0]),
-                end: Math.round(xai.windowRangeS[1]),
-              })
-            : t('recordDetail.xai.subtitle')}
-        </Text>
-        {xai.consensus && typeof xai.sigmaDis === 'number' ? (
-          <View className="flex-row">
-            <View
-              className={`flex-row items-center rounded-full border px-2.5 py-1 ${consensusStyle.bg}`}
-              style={{ gap: 5 }}
-            >
-              {xai.consensus === 'high' ? (
-                <CheckCircle2 size={12} color={consensusStyle.color} />
-              ) : (
-                <AlertTriangle size={12} color={consensusStyle.color} />
-              )}
-              <Text className={`text-[11px] font-semibold ${consensusStyle.text}`}>
-                {consensusLabel} (σ = {xai.sigmaDis.toFixed(3)})
-              </Text>
-            </View>
-          </View>
-        ) : null}
-      </View>
-
-      {/* 3 Base Learners */}
-      {xai.baseModels && xai.baseModels.length > 0 ? (
-        <View style={{ gap: 6 }}>
-          <Text className="text-[11px] font-semibold text-slate-600">
-            {t('recordDetail.xai.baseModelsTitle')}
-          </Text>
-          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-            {xai.baseModels.map((model) => {
-              const pct = Math.min(100, Math.max(0, model.probability * 100));
-              const barColor =
-                pct >= 70 ? '#E11D48' : pct >= 40 ? '#D97706' : '#10B981';
-              return (
-                <View
-                  key={model.name}
-                  className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"
-                  style={{ minWidth: '30%', flexGrow: 1 }}
-                >
-                  <View className="flex-row items-center justify-between" style={{ gap: 4 }}>
-                    <Text className="text-[11px] font-semibold text-slate-700" numberOfLines={1}>
-                      {MODEL_DISPLAY_NAME[model.name] ?? model.name}
-                    </Text>
-                    <Text className="text-xs font-bold text-slate-900">
-                      {pct.toFixed(1)}%
-                    </Text>
-                  </View>
-                  <View className="mt-1.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
-                    <View
-                      style={{
-                        width: `${Number(pct.toFixed(1))}%`,
-                        height: '100%',
-                        borderRadius: 999,
-                        backgroundColor: barColor,
-                      }}
-                    />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Top Factors (TreeSHAP) */}
-      {xai.topFactors && xai.topFactors.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <View style={{ gap: 4 }}>
-            <Text className="text-[11px] font-semibold text-slate-600">
-              {t('recordDetail.xai.factorsTitle')}
-            </Text>
-            <View className="flex-row items-center flex-wrap" style={{ gap: 12 }}>
-              <View className="flex-row items-center" style={{ gap: 4 }}>
-                <View className="w-2 h-2 rounded-full bg-rose-500" />
-                <Text className="text-[10px] text-slate-500">{t('recordDetail.xai.legendAfib')}</Text>
-              </View>
-              <View className="flex-row items-center" style={{ gap: 4 }}>
-                <View className="w-2 h-2 rounded-full bg-emerald-500" />
-                <Text className="text-[10px] text-slate-500">{t('recordDetail.xai.legendNormal')}</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={{ gap: 8 }}>
-            {xai.topFactors.map((factor) => {
-              const meta = FEATURE_META[factor.feature];
-              const displayLabel = meta ? t(meta.labelKey) : factor.feature;
-              const formattedVal = meta
-                ? `${factor.value.toFixed(meta.decimals)}${meta.unit ? ` ${meta.unit}` : ''}`
-                : factor.value.toFixed(2);
-              const pctImpact = factor.contribution * 100;
-              const widthPct = Math.max(
-                6,
-                Math.min(100, (Math.abs(factor.contribution) / maxAbsContribution) * 100),
-              );
-              const isAfib = factor.direction === 'afib';
-
-              return (
-                <View
-                  key={factor.feature}
-                  className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2"
-                  style={{ gap: 6 }}
-                >
-                  <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-                    <View className="flex-1">
-                      <Text className="text-xs font-semibold text-slate-900" numberOfLines={1}>
-                        {displayLabel}
-                      </Text>
-                      <Text className="text-[10px] text-slate-500 mt-0.5">
-                        {factor.feature} = {formattedVal}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center" style={{ gap: 2 }}>
-                      {isAfib ? (
-                        <ArrowUpRight size={13} color="#E11D48" />
-                      ) : (
-                        <ArrowDownRight size={13} color="#047857" />
-                      )}
-                      <Text
-                        className={`text-xs font-bold ${
-                          isAfib ? 'text-rose-600' : 'text-emerald-700'
-                        }`}
-                      >
-                        {pctImpact >= 0 ? `+${pctImpact.toFixed(1)}%` : `${pctImpact.toFixed(1)}%`}
-                      </Text>
-                    </View>
-                  </View>
-                  <View className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
-                    <View
-                      style={{
-                        width: `${Number(widthPct.toFixed(1))}%`,
-                        height: '100%',
-                        borderRadius: 999,
-                        backgroundColor: isAfib ? '#E11D48' : '#10B981',
-                      }}
-                    />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
+      <XaiHeader xai={xai} />
+      <XaiBaseModelsSection baseModels={xai.baseModels} />
+      <XaiTopFactorsSection topFactors={xai.topFactors} />
       <Text className="text-[11px] text-slate-500 leading-4">{t('recordDetail.xai.note')}</Text>
     </View>
   );

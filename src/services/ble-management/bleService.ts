@@ -243,26 +243,25 @@ class HuyWatchBleService {
       adapter.resetState();
       this.activeAdapter = adapter;
 
-      for (const spec of adapter.getNotifyCharacteristics()) {
-        if (spec.optional) {
-          await BleManager.startNotification(
-            id,
-            spec.serviceUuid,
-            spec.characteristicUuid,
-          ).catch((err) => {
-            console.warn(
-              `[${adapter.id}] Không thể đăng ký notify optional ${spec.characteristicUuid}:`,
-              err,
+      await adapter.getNotifyCharacteristics().reduce<Promise<void>>(
+        (chain, spec) =>
+          chain.then(() => {
+            const startPromise = BleManager.startNotification(
+              id,
+              spec.serviceUuid,
+              spec.characteristicUuid,
             );
-          });
-        } else {
-          await BleManager.startNotification(
-            id,
-            spec.serviceUuid,
-            spec.characteristicUuid,
-          );
-        }
-      }
+            return spec.optional
+              ? startPromise.catch((err) => {
+                  console.warn(
+                    `[${adapter.id}] Không thể đăng ký notify optional ${spec.characteristicUuid}:`,
+                    err,
+                  );
+                })
+              : startPromise;
+          }),
+        Promise.resolve(),
+      );
 
       const knownDevice: KnownBleDevice = {
         id,

@@ -4,7 +4,6 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -102,6 +101,25 @@ export default function HistoryTab() {
     });
   }, [records, keyword, filter]);
 
+  const filterKeyExtractor = useCallback((item: (typeof RECORD_STATUS_FILTERS)[number]) => item.key, []);
+
+  const renderFilterItem = useCallback(
+    ({ item: f }: { item: (typeof RECORD_STATUS_FILTERS)[number] }) => {
+      const active = filter === f.key;
+      return (
+        <Pressable
+          onPress={() => setFilter(f.key)}
+          className={`px-3.5 py-2 rounded-full border ${
+            active ? 'bg-[#1877D2] border-[#1877D2]' : 'bg-white border-[#DEEDE8]'
+          }`}
+        >
+          <Text className={`text-xs font-semibold ${active ? 'text-white' : 'text-[#52697D]'}`}>{f.label}</Text>
+        </Pressable>
+      );
+    },
+    [filter]
+  );
+
   const header = (
     <View style={{ gap: 12 }} className="mb-3">
       <PendingPpgBanner onUploaded={() => void refetch()} />
@@ -125,22 +143,14 @@ export default function HistoryTab() {
         />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {RECORD_STATUS_FILTERS.map((f) => {
-          const active = filter === f.key;
-          return (
-            <Pressable
-              key={f.key}
-              onPress={() => setFilter(f.key)}
-              className={`px-3.5 py-2 rounded-full border ${
-                active ? 'bg-[#1877D2] border-[#1877D2]' : 'bg-white border-[#DEEDE8]'
-              }`}
-            >
-              <Text className={`text-xs font-semibold ${active ? 'text-white' : 'text-[#52697D]'}`}>{f.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <FlatList
+        horizontal
+        data={RECORD_STATUS_FILTERS}
+        keyExtractor={filterKeyExtractor}
+        renderItem={renderFilterItem}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8 }}
+      />
     </View>
   );
 

@@ -59,6 +59,176 @@ function WalletBalanceBanner({ wallet, title, breakdown }: { wallet: CreditWalle
   );
 }
 
+function OrderInfoCard({ order }: { order: NonNullable<CreditOrderDetail['order']> }) {
+  const { t } = useTranslation('credits');
+  const orderStatus = getCreditOrderStatusConfig(order.status);
+  return (
+    <View className="rounded-xl border border-border bg-card p-4" style={{ gap: 8 }}>
+      <Text className="text-xs font-bold text-foreground uppercase tracking-wider mb-1">{t('orderDetail.orderInfo')}</Text>
+      <Row label={t('orderDetail.packageName')} value={order.packageName} />
+      <Row label={t('orderDetail.packageCode')} value={order.packageCode || '--'} />
+      <Row label={t('orderDetail.creditsGranted')} value={formatCreditQuantity(order.creditQuantity)} />
+      <Row label={t('orderDetail.totalAmount')} value={formatVND(order.amountVnd)} />
+      <Row label={t('orderDetail.createdAt')} value={formatDateTime(order.createdAt)} />
+      {order.paidAt ? <Row label={t('orderDetail.paidAt')} value={formatDateTime(order.paidAt)} /> : null}
+      <View className="flex-row items-center justify-between pt-2 border-t border-border/60">
+        <Text className="text-xs text-muted-foreground">{t('purchaseDialog.status')}</Text>
+        <StatusPill {...orderStatus} />
+      </View>
+    </View>
+  );
+}
+
+function PaymentInfoCard({
+  payment,
+  isPendingPayment,
+  linkExpired,
+}: {
+  payment: NonNullable<CreditOrderDetail['payment']>;
+  isPendingPayment: boolean;
+  linkExpired: boolean;
+}) {
+  const { t } = useTranslation('credits');
+  const paymentStatus = getCreditPaymentStatusConfig(payment.status);
+  return (
+    <View className="rounded-xl border border-border bg-card p-4" style={{ gap: 8 }}>
+      <Text className="text-xs font-bold text-foreground uppercase tracking-wider mb-1">{t('orderDetail.payment')}</Text>
+      <Row label={t('orderDetail.gateway')} value={getCreditPaymentProviderLabel(payment.provider)} />
+      {payment.orderCode ? <Row label={t('orderDetail.payosOrderCode')} value={String(payment.orderCode)} /> : null}
+      {payment.expiresAt ? <Row label={t('orderDetail.expiresAt')} value={formatDateTime(payment.expiresAt)} /> : null}
+      <Row label={t('orderDetail.attemptId')} value={String(payment.attemptId)} />
+      <View className="flex-row items-center justify-between pt-2 border-t border-border/60">
+        <Text className="text-xs text-muted-foreground">{t('paymentResult.paymentStatus')}</Text>
+        <StatusPill {...paymentStatus} />
+      </View>
+      {linkExpired && isPendingPayment ? (
+        <Text className="text-[11px] text-rose-600 font-medium">{t('orderDetail.linkExpired')}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+function getOrderPaymentFlags(
+  order: NonNullable<CreditOrderDetail['order']>,
+  payment: CreditOrderDetail['payment'],
+  loadedAt: number
+) {
+  const isPendingPayment = order.status === 'PENDING_PAYMENT';
+  const linkExpired = payment?.expiresAt ? new Date(payment.expiresAt).getTime() < loadedAt : false;
+  const checkoutUrl = payment?.checkoutUrl;
+  const canPay =
+    isPendingPayment && payment?.status === 'PENDING' && Boolean(checkoutUrl?.startsWith('https://')) && !linkExpired;
+  return { isPendingPayment, linkExpired, checkoutUrl: canPay && checkoutUrl ? checkoutUrl : undefined };
+}
+
+function OrderDetailActions({
+  checkoutUrl,
+  isPendingPayment,
+  cancelling,
+  onPay,
+  onCancel,
+  onRefresh,
+}: {
+  checkoutUrl?: string;
+  isPendingPayment: boolean;
+  cancelling: boolean;
+  onPay: (checkoutUrl: string) => void;
+  onCancel: () => void;
+  onRefresh: () => void;
+}) {
+  const { t } = useTranslation('credits');
+  return (
+    <>
+      {checkoutUrl ? (
+        <Pressable onPress={() => onPay(checkoutUrl)} className="h-11 rounded-xl bg-primary items-center justify-center active:opacity-90">
+          <Text className="text-xs font-bold text-white">{t('paymentResult.openPayos')}</Text>
+        </Pressable>
+      ) : null}
+
+      <View className="flex-row" style={{ gap: 10 }}>
+        {isPendingPayment ? (
+          <Pressable
+            onPress={onCancel}
+            disabled={cancelling}
+            className="flex-1 h-11 rounded-xl border border-rose-200 bg-white items-center justify-center active:opacity-80"
+            style={{ opacity: cancelling ? 0.6 : 1 }}
+          >
+            <Text className="text-xs font-semibold text-rose-600">{cancelling ? t('orderDetail.cancelling') : t('orderDetail.cancelOrder')}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={onRefresh} className="flex-1 h-11 rounded-xl border border-border bg-white items-center justify-center active:opacity-80">
+          <Text className="text-xs font-semibold text-foreground">{t('common:actions.refresh')}</Text>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
+function OrderDetailContent({
+  loading,
+  error,
+  detail,
+  loadedAt,
+  cancelling,
+  onPay,
+  onCancel,
+  onRefresh,
+}: {
+  loading: boolean;
+  error: string | null;
+  detail: CreditOrderDetail | null;
+  loadedAt: number;
+  cancelling: boolean;
+  onPay: (checkoutUrl: string) => void;
+  onCancel: () => void;
+  onRefresh: () => void;
+}) {
+  const { t } = useTranslation('credits');
+  if (loading && !detail) {
+    return (
+      <View className="py-12 items-center">
+        <ActivityIndicator size="large" color="#0D6EFD" />
+      </View>
+    );
+  }
+  if (error && !detail) {
+    return (
+      <View className="bg-rose-50 border border-rose-200 rounded-xl p-4">
+        <Text className="text-rose-700 text-xs font-semibold">{error}</Text>
+      </View>
+    );
+  }
+  const order = detail?.order;
+  if (!order) return null;
+
+  const { isPendingPayment, linkExpired, checkoutUrl } = getOrderPaymentFlags(order, detail.payment, loadedAt);
+
+  return (
+    <>
+      <OrderInfoCard order={order} />
+
+      {detail.payment ? <PaymentInfoCard payment={detail.payment} isPendingPayment={isPendingPayment} linkExpired={linkExpired} /> : null}
+
+      {detail.wallet ? (
+        <WalletBalanceBanner
+          wallet={detail.wallet}
+          title={t('orderDetail.currentBalance')}
+          breakdown={t('orderDetail.walletBreakdown', { balance: detail.wallet.balance, reserved: detail.wallet.reserved })}
+        />
+      ) : null}
+
+      <OrderDetailActions
+        checkoutUrl={checkoutUrl}
+        isPendingPayment={isPendingPayment}
+        cancelling={cancelling}
+        onPay={onPay}
+        onCancel={onCancel}
+        onRefresh={onRefresh}
+      />
+    </>
+  );
+}
+
 /** Chi tiết đơn mua lượt (giống web OrderDetailDialog): thông tin đơn, thanh toán, mở PayOS, hủy đơn. */
 export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDetailModalProps) {
   const { t } = useTranslation('credits');
@@ -103,36 +273,35 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
     });
   }, [orderId]);
 
+  const performCancel = async () => {
+    if (!orderId) return;
+    setCancelling(true);
+    try {
+      const data = unwrap<CreditOrderDetail>(await creditsApi.cancelOrder(orderId));
+      setDetail(data);
+      if (data?.wallet) onWalletUpdatedRef.current?.(data.wallet);
+      Alert.alert(t('orderDetail.toast.cancelledTitle'), t('orderDetail.toast.cancelledDescription'));
+    } catch (err) {
+      Alert.alert(t('orderDetail.toast.cancelFailedTitle'), readCreditsError(err, t('orderDetail.toast.tryLater')).message);
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const handleCancel = () => {
     if (!orderId) return;
     Alert.alert(t('orderDetail.cancelOrder'), t('orderDetail.cancelConfirm'), [
       { text: t('common:actions.no'), style: 'cancel' },
-      {
-        text: t('orderDetail.cancelOrder'),
-        style: 'destructive',
-        onPress: async () => {
-          setCancelling(true);
-          try {
-            const data = unwrap<CreditOrderDetail>(await creditsApi.cancelOrder(orderId));
-            setDetail(data);
-            if (data?.wallet) onWalletUpdatedRef.current?.(data.wallet);
-            Alert.alert(t('orderDetail.toast.cancelledTitle'), t('orderDetail.toast.cancelledDescription'));
-          } catch (err) {
-            Alert.alert(t('orderDetail.toast.cancelFailedTitle'), readCreditsError(err, t('orderDetail.toast.tryLater')).message);
-          } finally {
-            setCancelling(false);
-          }
-        },
-      },
+      { text: t('orderDetail.cancelOrder'), style: 'destructive', onPress: () => void performCancel() },
     ]);
   };
 
+  const handlePay = async (checkoutUrl: string) => {
+    await WebBrowser.openBrowserAsync(checkoutUrl);
+    void load();
+  };
+
   const order = detail?.order;
-  const payment = detail?.payment;
-  const orderStatus = order ? getCreditOrderStatusConfig(order.status) : null;
-  const paymentStatus = payment ? getCreditPaymentStatusConfig(payment.status) : null;
-  const linkExpired = payment?.expiresAt ? new Date(payment.expiresAt).getTime() < loadedAt : false;
-  const canPay = order?.status === 'PENDING_PAYMENT' && payment?.status === 'PENDING' && !!payment.checkoutUrl?.startsWith('https://') && !linkExpired;
 
   return (
     <Modal visible={!!orderId} animationType="slide" transparent onRequestClose={onClose}>
@@ -157,84 +326,16 @@ export function OrderDetailModal({ orderId, onClose, onWalletUpdated }: OrderDet
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 16, gap: 14 }}>
-            {loading && !detail ? (
-              <View className="py-12 items-center">
-                <ActivityIndicator size="large" color="#0D6EFD" />
-              </View>
-            ) : error && !detail ? (
-              <View className="bg-rose-50 border border-rose-200 rounded-xl p-4">
-                <Text className="text-rose-700 text-xs font-semibold">{error}</Text>
-              </View>
-            ) : order ? (
-              <>
-                <View className="rounded-xl border border-border bg-card p-4" style={{ gap: 8 }}>
-                  <Text className="text-xs font-bold text-foreground uppercase tracking-wider mb-1">{t('orderDetail.orderInfo')}</Text>
-                  <Row label={t('orderDetail.packageName')} value={order.packageName} />
-                  <Row label={t('orderDetail.packageCode')} value={order.packageCode || '--'} />
-                  <Row label={t('orderDetail.creditsGranted')} value={formatCreditQuantity(order.creditQuantity)} />
-                  <Row label={t('orderDetail.totalAmount')} value={formatVND(order.amountVnd)} />
-                  <Row label={t('orderDetail.createdAt')} value={formatDateTime(order.createdAt)} />
-                  {order.paidAt ? <Row label={t('orderDetail.paidAt')} value={formatDateTime(order.paidAt)} /> : null}
-                  <View className="flex-row items-center justify-between pt-2 border-t border-border/60">
-                    <Text className="text-xs text-muted-foreground">{t('purchaseDialog.status')}</Text>
-                    {orderStatus ? <StatusPill {...orderStatus} /> : null}
-                  </View>
-                </View>
-
-                {payment ? (
-                  <View className="rounded-xl border border-border bg-card p-4" style={{ gap: 8 }}>
-                    <Text className="text-xs font-bold text-foreground uppercase tracking-wider mb-1">{t('orderDetail.payment')}</Text>
-                    <Row label={t('orderDetail.gateway')} value={getCreditPaymentProviderLabel(payment.provider)} />
-                    {payment.orderCode ? <Row label={t('orderDetail.payosOrderCode')} value={String(payment.orderCode)} /> : null}
-                    {payment.expiresAt ? <Row label={t('orderDetail.expiresAt')} value={formatDateTime(payment.expiresAt)} /> : null}
-                    <Row label={t('orderDetail.attemptId')} value={String(payment.attemptId)} />
-                    <View className="flex-row items-center justify-between pt-2 border-t border-border/60">
-                      <Text className="text-xs text-muted-foreground">{t('paymentResult.paymentStatus')}</Text>
-                      {paymentStatus ? <StatusPill {...paymentStatus} /> : null}
-                    </View>
-                    {linkExpired && order.status === 'PENDING_PAYMENT' ? (
-                      <Text className="text-[11px] text-rose-600 font-medium">{t('orderDetail.linkExpired')}</Text>
-                    ) : null}
-                  </View>
-                ) : null}
-
-                {detail?.wallet ? (
-                  <WalletBalanceBanner
-                    wallet={detail.wallet}
-                    title={t('orderDetail.currentBalance')}
-                    breakdown={t('orderDetail.walletBreakdown', { balance: detail.wallet.balance, reserved: detail.wallet.reserved })}
-                  />
-                ) : null}
-
-                {canPay ? (
-                  <Pressable
-                    onPress={async () => {
-                      await WebBrowser.openBrowserAsync(payment!.checkoutUrl as string);
-                      void load();
-                    }}
-                    className="h-11 rounded-xl bg-primary items-center justify-center active:opacity-90"
-                  >
-                    <Text className="text-xs font-bold text-white">{t('paymentResult.openPayos')}</Text>
-                  </Pressable>
-                ) : null}
-
-                <View className="flex-row" style={{ gap: 10 }}>
-                  {order.status === 'PENDING_PAYMENT' ? (
-                    <Pressable
-                      onPress={handleCancel}
-                      disabled={cancelling}
-                      className="flex-1 h-11 rounded-xl border border-rose-200 bg-white items-center justify-center active:opacity-80"
-                      style={{ opacity: cancelling ? 0.6 : 1 }}
-                    >
-                      <Text className="text-xs font-semibold text-rose-600">{cancelling ? t('orderDetail.cancelling') : t('orderDetail.cancelOrder')}</Text>
-                    </Pressable>
-                  ) : null}
-                  <Pressable onPress={() => void load()} className="flex-1 h-11 rounded-xl border border-border bg-white items-center justify-center active:opacity-80">
-                    <Text className="text-xs font-semibold text-foreground">{t('common:actions.refresh')}</Text>
-                  </Pressable>
-                </View>
-              </>
-            ) : null}
+            <OrderDetailContent
+              loading={loading}
+              error={error}
+              detail={detail}
+              loadedAt={loadedAt}
+              cancelling={cancelling}
+              onPay={(url) => void handlePay(url)}
+              onCancel={handleCancel}
+              onRefresh={() => void load()}
+            />
           </ScrollView>
         </View>
       </View>

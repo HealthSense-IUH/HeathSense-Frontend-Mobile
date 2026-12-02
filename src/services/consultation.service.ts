@@ -8,7 +8,6 @@ import type {
   CareContinuitySummaryResponse,
   CareHistoryEpisodeResponse,
   CareServiceAgreementResponse,
-  CareServicePackage,
   CloseConsultationPayload,
   ConsultationFinalSummaryResponse,
   ConsultationMessageItem,
@@ -22,10 +21,8 @@ import type {
   ConsultationRequestReviewResponse,
   ConsultationSessionItem,
   ConsultationSessionPage,
-  CreateCareServicePackagePayload,
   CreateConsultationRequestPayload,
   CreateFinalSummaryAddendumPayload,
-  DecideConsultationRenewalPayload,
   DoctorCandidateResponse,
   DoctorCareProfilePayload,
   DoctorCareProfileResponse,
@@ -42,7 +39,6 @@ import type {
   SendConsultationMessagePayload,
   SessionExtensionResponse,
   SubmitConsultationMoreInfoPayload,
-  UpdateCareServicePackagePayload,
   UpsertConsultationFinalSummaryPayload,
   CreateQueueConsultationRequestPayload,
   CurrentQueueStateResponse,
@@ -192,17 +188,6 @@ export const consultationApi = {
       `/api/consultation-sessions/${sessionId}/extensions`
     )
   },
-  beginRenewalReview(renewalId: string | number) {
-    return axiosClient.patch<ApiResponse<ConsultationRenewalResponse>, ApiResponse<ConsultationRenewalResponse>>(
-      `/api/admin/consultation-renewals/${renewalId}/begin-review`
-    )
-  },
-  decideRenewal(renewalId: string | number, payload: DecideConsultationRenewalPayload) {
-    return axiosClient.patch<ApiResponse<ConsultationRenewalResponse>, ApiResponse<ConsultationRenewalResponse>>(
-      `/api/admin/consultation-renewals/${renewalId}/decision`,
-      payload
-    )
-  },
   getRenewalAgreement(renewalId: string | number) {
     return axiosClient.get<ApiResponse<CareServiceAgreementResponse>, ApiResponse<CareServiceAgreementResponse>>(
       `/api/consultation-renewals/${renewalId}/agreement`
@@ -269,17 +254,6 @@ export const consultationApi = {
       { lastReadMessageId }
     )
   },
-  listCareServicePackages(params: PageParams = {}) {
-    return axiosClient.get<ApiResponse<PageResponse<CareServicePackage>>, ApiResponse<PageResponse<CareServicePackage>>>(
-      "/api/care-service-packages",
-      { params: normalizePageParams(params) }
-    )
-  },
-  getCareServicePackage(packageId: string | number) {
-    return axiosClient.get<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      `/api/care-service-packages/${packageId}`
-    )
-  },
   submitMoreInfo(requestId: string | number, payload: SubmitConsultationMoreInfoPayload) {
     return axiosClient.patch<ApiResponse<ConsultationRequestItem>, ApiResponse<ConsultationRequestItem>>(
       `/api/consultation-requests/${requestId}/more-info`,
@@ -323,44 +297,6 @@ export const consultationApi = {
     return axiosClient.put<ApiResponse<DoctorCareProfileResponse>, ApiResponse<DoctorCareProfileResponse>>(
       `/api/admin/doctors/${doctorId}/care-profile`,
       payload
-    )
-  },
-  listAdminCareServicePackages(params: { status?: string; page?: number; size?: number } = {}) {
-    return axiosClient.get<ApiResponse<PageResponse<CareServicePackage>>, ApiResponse<PageResponse<CareServicePackage>>>(
-      "/api/admin/care-service-packages",
-      { params }
-    )
-  },
-  getAdminCareServicePackage(packageId: string | number) {
-    return axiosClient.get<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      `/api/admin/care-service-packages/${packageId}`
-    )
-  },
-  createCareServicePackage(payload: CreateCareServicePackagePayload) {
-    return axiosClient.post<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      "/api/admin/care-service-packages",
-      payload
-    )
-  },
-  updateCareServicePackage(packageId: string | number, payload: UpdateCareServicePackagePayload) {
-    return axiosClient.patch<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      `/api/admin/care-service-packages/${packageId}`,
-      payload
-    )
-  },
-  activateCareServicePackage(packageId: string | number) {
-    return axiosClient.patch<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      `/api/admin/care-service-packages/${packageId}/activate`
-    )
-  },
-  deactivateCareServicePackage(packageId: string | number) {
-    return axiosClient.patch<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      `/api/admin/care-service-packages/${packageId}/deactivate`
-    )
-  },
-  retireCareServicePackage(packageId: string | number) {
-    return axiosClient.patch<ApiResponse<CareServicePackage>, ApiResponse<CareServicePackage>>(
-      `/api/admin/care-service-packages/${packageId}/retire`
     )
   },
   createConsultationPayment(requestId: string | number) {

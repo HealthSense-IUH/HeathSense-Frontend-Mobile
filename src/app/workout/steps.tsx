@@ -37,8 +37,339 @@ import {
   Past7DaysResult,
 } from '@/services/workout/stepTrackingService';
 
+import type { TFunction } from 'i18next';
+
 type ViewMode = 'OVERVIEW' | 'DETAIL';
 type DetailTab = 'HOURS' | 'DAYS' | 'WEEKS' | 'MONTHS';
+
+function createInitialPast7Days(): Past7DaysResult {
+  const today = new Date();
+  return {
+    items: Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(today.getDate() - (6 - i));
+      return {
+        date: d,
+        dayNum: d.getDate(),
+        isSunday: d.getDay() === 0,
+        steps: 0,
+        isCurrent: i === 6,
+      };
+    }),
+    avgSteps: 0,
+    comparisonPercentile: 0,
+    activeWeeklyTrendPercent: 0,
+  };
+}
+
+function getActivePeriodLabel(hourlyData: HourlyStepData[], t: TFunction<'workout'>): string {
+  let peakHour = -1;
+  let maxSteps = 0;
+  hourlyData.forEach((h) => {
+    if (h.steps > maxSteps) {
+      maxSteps = h.steps;
+      peakHour = h.hour;
+    }
+  });
+
+  if (maxSteps === 0 || peakHour === -1) {
+    return t('steps.noActivityYet', { defaultValue: 'Chưa có dữ liệu vận động nổi bật' });
+  }
+
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const range = `${pad(peakHour)}:00 - ${pad(peakHour + 1)}:00`;
+  return t('steps.activePeriod', { range });
+}
+
+function getDateNavLabel(
+  dayOffset: number,
+  selectedDate: Date,
+  t: TFunction<'workout'>
+): string {
+  if (dayOffset === 0) return t('common:date.today');
+  if (dayOffset === -1) return t('common:date.yesterday');
+  const month = selectedDate.getMonth() + 1;
+  return t('steps.dateNav', {
+    weekday: getWeekdayShort(selectedDate.getDay()),
+    day: selectedDate.getDate(),
+    month,
+    monthShort: getMonthShort(month),
+  });
+}
+
+function StepHeaderRight({
+  viewMode,
+  onToggleMode,
+  onOpenOptions,
+  t,
+}: {
+  viewMode: ViewMode;
+  onToggleMode: () => void;
+  onOpenOptions: () => void;
+  t: TFunction<'workout'>;
+}) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <Pressable
+        onPress={onToggleMode}
+        className="w-9 h-9 rounded-full items-center justify-center active:opacity-70"
+        hitSlop={6}
+        accessibilityLabel={
+          viewMode === 'OVERVIEW' ? t('steps.aria.detailChart') : t('steps.aria.overview')
+        }
+      >
+        {viewMode === 'OVERVIEW' ? (
+          <BarChart2 color="#334155" size={22} />
+        ) : (
+          <Activity color="#00C8FF" size={20} />
+        )}
+      </Pressable>
+
+      <Pressable
+        onPress={onOpenOptions}
+        className="w-9 h-9 rounded-full items-center justify-center active:opacity-70"
+        hitSlop={6}
+        accessibilityLabel={t('steps.aria.options')}
+      >
+        <MoreVertical color="#334155" size={22} />
+      </Pressable>
+    </View>
+  );
+}
+
+interface StepOverviewContentProps {
+  dayOffset: number;
+  dateNavLabel: string;
+  currentSteps: number;
+  distanceKm: string;
+  caloriesBurned: number;
+  targetGoal: number;
+  hourlyData: HourlyStepData[];
+  activePeriodStr: string;
+  past7DaysData: Past7DaysResult;
+  onPrevDay: () => void;
+  onNextDay: () => void;
+  onOpenGoalModal: () => void;
+  onOpenHoursTab: () => void;
+  onOpenDaysTab: () => void;
+  t: TFunction<'workout'>;
+}
+
+function StepOverviewContent({
+  dayOffset,
+  dateNavLabel,
+  currentSteps,
+  distanceKm,
+  caloriesBurned,
+  targetGoal,
+  hourlyData,
+  activePeriodStr,
+  past7DaysData,
+  onPrevDay,
+  onNextDay,
+  onOpenGoalModal,
+  onOpenHoursTab,
+  onOpenDaysTab,
+  t,
+}: StepOverviewContentProps) {
+  return (
+    <ScrollView
+      key="steps-overview-scroll"
+      className="flex-1 px-4 pt-1 bg-slate-50"
+      showsVerticalScrollIndicator={false}
+    >
+      <View className="flex-row items-center justify-center gap-3 my-3">
+        <Pressable
+          onPress={onPrevDay}
+          className="w-9 h-9 rounded-full items-center justify-center active:opacity-60"
+          hitSlop={8}
+          accessibilityLabel={t('steps.aria.prevDay')}
+        >
+          <ChevronLeft color="#64748B" size={22} />
+        </Pressable>
+
+        <View className="bg-slate-200/70 px-7 py-2.5 rounded-full items-center justify-center">
+          <Text className="text-sm font-bold text-slate-800 tracking-wide">
+            {dateNavLabel}
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={onNextDay}
+          disabled={dayOffset >= 0}
+          className={`w-9 h-9 rounded-full items-center justify-center ${
+            dayOffset >= 0 ? 'opacity-30' : 'active:opacity-60'
+          }`}
+          hitSlop={8}
+          accessibilityLabel={t('steps.aria.nextDay')}
+        >
+          <ChevronRight color="#64748B" size={22} />
+        </Pressable>
+      </View>
+
+      <StepHeroCard
+        currentSteps={currentSteps}
+        distanceKm={distanceKm}
+        caloriesBurned={caloriesBurned}
+        targetGoal={targetGoal}
+        onOpenGoalModal={onOpenGoalModal}
+      />
+
+      <StepHourlyCard
+        hourlyData={hourlyData}
+        activePeriodStr={activePeriodStr}
+        onPress={onOpenHoursTab}
+      />
+
+      <Step7DaysCard
+        items={past7DaysData.items}
+        avgSteps={past7DaysData.avgSteps}
+        onPress={onOpenDaysTab}
+      />
+
+      <StepComparisonCard
+        avgSteps={past7DaysData.avgSteps}
+        comparisonPercentile={past7DaysData.comparisonPercentile}
+        trendPercent={past7DaysData.activeWeeklyTrendPercent}
+      />
+    </ScrollView>
+  );
+}
+
+interface StepDetailContentProps {
+  activeTab: DetailTab;
+  onSelectTab: (tab: DetailTab) => void;
+  currentSteps: number;
+  distanceKm: string;
+  caloriesBurned: number;
+  hourlyData: HourlyStepData[];
+  past7DaysData: Past7DaysResult;
+  todayActiveMinutes: number;
+  todayCaloriesBurned: number;
+  t: TFunction<'workout'>;
+}
+
+function StepDetailTabBar({
+  activeTab,
+  onSelectTab,
+  t,
+}: {
+  activeTab: DetailTab;
+  onSelectTab: (tab: DetailTab) => void;
+  t: TFunction<'workout'>;
+}) {
+  const tabs: readonly { key: DetailTab; label: string }[] = [
+    { key: 'HOURS', label: t('steps.tabs.hours') },
+    { key: 'DAYS', label: t('steps.tabs.days') },
+    { key: 'WEEKS', label: t('steps.tabs.weeks') },
+    { key: 'MONTHS', label: t('steps.tabs.months') },
+  ];
+
+  return (
+    <View className="flex-row items-center justify-between my-2.5 px-1">
+      {tabs.map((tab) => {
+        const isSelected = activeTab === tab.key;
+        return (
+          <Pressable
+            key={tab.key}
+            onPress={() => onSelectTab(tab.key)}
+            className="px-5 py-2 rounded-full active:opacity-80"
+            style={{ backgroundColor: isSelected ? '#E2E8F0' : 'transparent' }}
+          >
+            <Text
+              className={`text-sm ${
+                isSelected ? 'font-bold text-slate-900' : 'font-semibold text-slate-500'
+              }`}
+            >
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function StepDetailContent({
+  activeTab,
+  onSelectTab,
+  currentSteps,
+  distanceKm,
+  caloriesBurned,
+  hourlyData,
+  past7DaysData,
+  todayActiveMinutes,
+  todayCaloriesBurned,
+  t,
+}: StepDetailContentProps) {
+  return (
+    <ScrollView
+      key="steps-detail-scroll"
+      className="flex-1 px-4 pt-1 bg-slate-50"
+      showsVerticalScrollIndicator={false}
+    >
+      <StepDetailTabBar activeTab={activeTab} onSelectTab={onSelectTab} t={t} />
+
+      <StepDetailCard
+        activeTab={activeTab}
+        currentSteps={currentSteps}
+        distanceKm={distanceKm}
+        caloriesBurned={caloriesBurned}
+        hourlyData={hourlyData}
+        past7DaysData={past7DaysData}
+      />
+
+      <StepRelatedDataGrid
+        activeMinutes={todayActiveMinutes}
+        caloriesBurned={todayCaloriesBurned}
+      />
+    </ScrollView>
+  );
+}
+
+function StepOptionsMenuModal({
+  visible,
+  viewMode,
+  onClose,
+  onOpenGoal,
+  onToggleViewMode,
+  t,
+}: {
+  visible: boolean;
+  viewMode: ViewMode;
+  onClose: () => void;
+  onOpenGoal: () => void;
+  onToggleViewMode: () => void;
+  t: TFunction<'workout'>;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable
+        onPress={onClose}
+        className="flex-1 bg-black/40 justify-start items-end pt-16 pr-5"
+      >
+        <View className="bg-white rounded-2xl p-2 shadow-lg border border-slate-100 min-w-[170px]">
+          <Pressable
+            onPress={onOpenGoal}
+            className="py-2.5 px-3 rounded-xl flex-row items-center active:bg-slate-50"
+          >
+            <Target size={16} color="#475569" className="mr-2.5" />
+            <Text className="text-xs font-semibold text-slate-800">{t('steps.menu.setGoal')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={onToggleViewMode}
+            className="py-2.5 px-3 rounded-xl flex-row items-center active:bg-slate-50"
+          >
+            <BarChart2 size={16} color="#475569" className="mr-2.5" />
+            <Text className="text-xs font-semibold text-slate-800">
+              {viewMode === 'OVERVIEW' ? t('steps.menu.viewDetail') : t('steps.menu.viewOverview')}
+            </Text>
+          </Pressable>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
 
 export default function StepDetailScreen() {
   const { t } = useTranslation('workout');
@@ -50,15 +381,10 @@ export default function StepDetailScreen() {
   const getTodayStats = useWorkoutCatalogStore((state) => state.getTodayStats);
   const todayStats = getTodayStats();
 
-  // Screen View Mode: OVERVIEW (Images 1 & 2) vs DETAIL (Image 3)
   const [viewMode, setViewMode] = useState<ViewMode>(
     params.view === 'detail' || params.tab ? 'DETAIL' : 'OVERVIEW'
   );
-
-  // Detail Subtabs: Giờ, Số ngày, Tuần, Tháng
   const [activeTab, setActiveTab] = useState<DetailTab>(params.tab || 'HOURS');
-
-  // Selected date anchor (0 = Today, -1 = Yesterday, ...)
   const [dayOffset, setDayOffset] = useState<number>(0);
   const [targetGoal, setTargetGoal] = useState<number>(() =>
     stepTrackingService.getStoredStepGoal()
@@ -66,51 +392,26 @@ export default function StepDetailScreen() {
   const [isGoalModalVisible, setIsGoalModalVisible] = useState<boolean>(false);
   const [isOptionsMenuVisible, setIsOptionsMenuVisible] = useState<boolean>(false);
 
-  // State for fetched Pedometer data
   const [currentSteps, setCurrentSteps] = useState<number>(() =>
     Math.max(stepTrackingService.getTodayTotalSteps(), todayStats.totalSteps)
   );
   const [hourlyData, setHourlyData] = useState<HourlyStepData[]>(() =>
     Array.from({ length: 24 }, (_, hour) => ({ hour, steps: 0 }))
   );
-  const [past7DaysData, setPast7DaysData] = useState<Past7DaysResult>(() => {
-    const today = new Date();
-    return {
-      items: Array.from({ length: 7 }, (_, i) => {
-        const d = new Date();
-        d.setDate(today.getDate() - (6 - i));
-        return {
-          date: d,
-          dayNum: d.getDate(),
-          isSunday: d.getDay() === 0,
-          steps: 0,
-          isCurrent: i === 6,
-        };
-      }),
-      avgSteps: 0,
-      comparisonPercentile: 0,
-      activeWeeklyTrendPercent: 0,
-    };
-  });
+  const [past7DaysData, setPast7DaysData] = useState<Past7DaysResult>(createInitialPast7Days);
 
-  // Calculated day date based on offset
   const selectedDate = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + dayOffset);
     return d;
   }, [dayOffset]);
 
-  // Derived metrics
   const distanceKm = useMemo(
     () => formatWorkoutDecimal(currentSteps * 0.00076, 2),
     [currentSteps]
   );
-  const caloriesBurned = useMemo(
-    () => Math.round(currentSteps * 0.033),
-    [currentSteps]
-  );
+  const caloriesBurned = useMemo(() => Math.round(currentSteps * 0.033), [currentSteps]);
 
-  // Load real Pedometer sensor data on date change
   useEffect(() => {
     let isMounted = true;
 
@@ -132,68 +433,25 @@ export default function StepDetailScreen() {
 
     loadData();
 
-    // Start live tracking if today is selected
     let unsubscribeLive: (() => void) | undefined;
     if (dayOffset === 0) {
       unsubscribeLive = stepTrackingService.startLiveTracking((totalTodaySteps: number) => {
-        if (isMounted) {
-          setCurrentSteps(totalTodaySteps);
-        }
+        if (isMounted) setCurrentSteps(totalTodaySteps);
       });
     }
 
     return () => {
       isMounted = false;
-      if (unsubscribeLive) unsubscribeLive();
+      unsubscribeLive?.();
     };
   }, [selectedDate, dayOffset]);
 
-  // Calculate active period dynamically
-  const activePeriodStr = useMemo(() => {
-    let peakHour = -1;
-    let maxSteps = 0;
-    hourlyData.forEach((h) => {
-      if (h.steps > maxSteps) {
-        maxSteps = h.steps;
-        peakHour = h.hour;
-      }
-    });
+  const activePeriodStr = useMemo(() => getActivePeriodLabel(hourlyData, t), [hourlyData, t]);
+  const dateNavLabel = useMemo(
+    () => getDateNavLabel(dayOffset, selectedDate, t),
+    [dayOffset, selectedDate, t]
+  );
 
-    if (maxSteps === 0 || peakHour === -1) {
-      return t('steps.noActivityYet', { defaultValue: 'Chưa có dữ liệu vận động nổi bật' });
-    }
-
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    const range = `${pad(peakHour)}:00 - ${pad(peakHour + 1)}:00`;
-    return t('steps.activePeriod', { range });
-  }, [hourlyData, t]);
-
-  // Format date display label
-  const dateNavLabel = useMemo(() => {
-    if (dayOffset === 0) return t('common:date.today');
-    if (dayOffset === -1) return t('common:date.yesterday');
-    const month = selectedDate.getMonth() + 1;
-    return t('steps.dateNav', {
-      weekday: getWeekdayShort(selectedDate.getDay()),
-      day: selectedDate.getDate(),
-      month,
-      monthShort: getMonthShort(month),
-    });
-  }, [dayOffset, selectedDate, t]);
-
-  // Handler when clicking "Số bước theo thời gian trong ngày" -> opens Tab Giờ
-  const handleOpenHoursTab = () => {
-    setActiveTab('HOURS');
-    setViewMode('DETAIL');
-  };
-
-  // Handler when clicking "Số bước trong 7 ngày qua" -> opens Tab Số ngày
-  const handleOpenDaysTab = () => {
-    setActiveTab('DAYS');
-    setViewMode('DETAIL');
-  };
-
-  // Back button handler
   const handleBack = () => {
     if (viewMode === 'DETAIL') {
       setViewMode('OVERVIEW');
@@ -202,10 +460,13 @@ export default function StepDetailScreen() {
     }
   };
 
-  // Save customized step goal
   const handleSaveGoal = (newGoal: number) => {
     setTargetGoal(newGoal);
     stepTrackingService.setStoredStepGoal(newGoal);
+  };
+
+  const toggleViewMode = () => {
+    setViewMode((prev) => (prev === 'OVERVIEW' ? 'DETAIL' : 'OVERVIEW'));
   };
 
   return (
@@ -224,169 +485,53 @@ export default function StepDetailScreen() {
         </Pressable>
       }
       headerRight={
-        <View className="flex-row items-center gap-1.5">
-          {viewMode === 'OVERVIEW' ? (
-            <Pressable
-              onPress={() => setViewMode('DETAIL')}
-              className="w-9 h-9 rounded-full items-center justify-center active:opacity-70"
-              hitSlop={6}
-              accessibilityLabel={t('steps.aria.detailChart')}
-            >
-              <BarChart2 color="#334155" size={22} />
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={() => setViewMode('OVERVIEW')}
-              className="w-9 h-9 rounded-full items-center justify-center active:opacity-70"
-              hitSlop={6}
-              accessibilityLabel={t('steps.aria.overview')}
-            >
-              <Activity color="#00C8FF" size={20} />
-            </Pressable>
-          )}
-
-          <Pressable
-            onPress={() => setIsOptionsMenuVisible(true)}
-            className="w-9 h-9 rounded-full items-center justify-center active:opacity-70"
-            hitSlop={6}
-            accessibilityLabel={t('steps.aria.options')}
-          >
-            <MoreVertical color="#334155" size={22} />
-          </Pressable>
-        </View>
+        <StepHeaderRight
+          viewMode={viewMode}
+          onToggleMode={toggleViewMode}
+          onOpenOptions={() => setIsOptionsMenuVisible(true)}
+          t={t}
+        />
       }
     >
-      {/* ========================================================================= */}
-      {/* VIEW 1: OVERVIEW MODE (Matching Image 1 & Image 2)                       */}
-      {/* ========================================================================= */}
       {viewMode === 'OVERVIEW' ? (
-        <ScrollView
-          key="steps-overview-scroll"
-          className="flex-1 px-4 pt-1 bg-slate-50"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* DATE SWITCHER (Image 1: < [ Hôm nay ] >) */}
-          <View className="flex-row items-center justify-center gap-3 my-3">
-            <Pressable
-              onPress={() => setDayOffset((prev) => prev - 1)}
-              className="w-9 h-9 rounded-full items-center justify-center active:opacity-60"
-              hitSlop={8}
-              accessibilityLabel={t('steps.aria.prevDay')}
-            >
-              <ChevronLeft color="#64748B" size={22} />
-            </Pressable>
-
-            <View className="bg-slate-200/70 px-7 py-2.5 rounded-full items-center justify-center">
-              <Text className="text-sm font-bold text-slate-800 tracking-wide">
-                {dateNavLabel}
-              </Text>
-            </View>
-
-            <Pressable
-              onPress={() => setDayOffset((prev) => Math.min(0, prev + 1))}
-              disabled={dayOffset >= 0}
-              className={`w-9 h-9 rounded-full items-center justify-center ${
-                dayOffset >= 0 ? 'opacity-30' : 'active:opacity-60'
-              }`}
-              hitSlop={8}
-              accessibilityLabel={t('steps.aria.nextDay')}
-            >
-              <ChevronRight color="#64748B" size={22} />
-            </Pressable>
-          </View>
-
-          {/* MAIN STEP CARD */}
-          <StepHeroCard
-            currentSteps={currentSteps}
-            distanceKm={distanceKm}
-            caloriesBurned={caloriesBurned}
-            targetGoal={targetGoal}
-            onOpenGoalModal={() => setIsGoalModalVisible(true)}
-          />
-
-          {/* SECTION 2: SỐ BƯỚC THEO THỜI GIAN TRONG NGÀY -> Tab Giờ */}
-          <StepHourlyCard
-            hourlyData={hourlyData}
-            activePeriodStr={activePeriodStr}
-            onPress={handleOpenHoursTab}
-          />
-
-          {/* SECTION 3: SỐ BƯỚC TRONG 7 NGÀY QUA -> Tab Số ngày */}
-          <Step7DaysCard
-            items={past7DaysData.items}
-            avgSteps={past7DaysData.avgSteps}
-            onPress={handleOpenDaysTab}
-          />
-
-          {/* SECTION 4: SO SÁNH SỐ BƯỚC CỦA BẠN (Image 2) */}
-          <StepComparisonCard
-            avgSteps={past7DaysData.avgSteps}
-            comparisonPercentile={past7DaysData.comparisonPercentile}
-            trendPercent={past7DaysData.activeWeeklyTrendPercent}
-          />
-        </ScrollView>
+        <StepOverviewContent
+          dayOffset={dayOffset}
+          dateNavLabel={dateNavLabel}
+          currentSteps={currentSteps}
+          distanceKm={distanceKm}
+          caloriesBurned={caloriesBurned}
+          targetGoal={targetGoal}
+          hourlyData={hourlyData}
+          activePeriodStr={activePeriodStr}
+          past7DaysData={past7DaysData}
+          onPrevDay={() => setDayOffset((prev) => prev - 1)}
+          onNextDay={() => setDayOffset((prev) => Math.min(0, prev + 1))}
+          onOpenGoalModal={() => setIsGoalModalVisible(true)}
+          onOpenHoursTab={() => {
+            setActiveTab('HOURS');
+            setViewMode('DETAIL');
+          }}
+          onOpenDaysTab={() => {
+            setActiveTab('DAYS');
+            setViewMode('DETAIL');
+          }}
+          t={t}
+        />
       ) : (
-        /* ========================================================================= */
-        /* VIEW 2: DETAILED TABS VIEW (Matching Image 3: Giờ, Số ngày, Tuần, Tháng)  */
-        /* ========================================================================= */
-        <ScrollView
-          key="steps-detail-scroll"
-          className="flex-1 px-4 pt-1 bg-slate-50"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* PILL TABS SELECTOR (Image 3: Giờ | Số ngày | Tuần | Tháng) */}
-          <View className="flex-row items-center justify-between my-2.5 px-1">
-            {(
-              [
-                { key: 'HOURS', label: t('steps.tabs.hours') },
-                { key: 'DAYS', label: t('steps.tabs.days') },
-                { key: 'WEEKS', label: t('steps.tabs.weeks') },
-                { key: 'MONTHS', label: t('steps.tabs.months') },
-              ] as const
-            ).map((tab) => {
-              const isSelected = activeTab === tab.key;
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => setActiveTab(tab.key)}
-                  className="px-5 py-2 rounded-full active:opacity-80"
-                  style={{
-                    backgroundColor: isSelected ? '#E2E8F0' : 'transparent',
-                  }}
-                >
-                  <Text
-                    className={`text-sm ${
-                      isSelected
-                        ? 'font-bold text-slate-900'
-                        : 'font-semibold text-slate-500'
-                    }`}
-                  >
-                    {tab.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* MAIN DETAIL CARD */}
-          <StepDetailCard
-            activeTab={activeTab}
-            currentSteps={currentSteps}
-            distanceKm={distanceKm}
-            caloriesBurned={caloriesBurned}
-            hourlyData={hourlyData}
-            past7DaysData={past7DaysData}
-          />
-
-          {/* SECTION: CÁC DỮ LIỆU KHÁC TRONG KHOẢNG THỜI GIAN NÀY */}
-          <StepRelatedDataGrid
-            activeMinutes={todayStats.activeMinutes}
-            caloriesBurned={todayStats.caloriesBurned}
-          />
-        </ScrollView>
+        <StepDetailContent
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          currentSteps={currentSteps}
+          distanceKm={distanceKm}
+          caloriesBurned={caloriesBurned}
+          hourlyData={hourlyData}
+          past7DaysData={past7DaysData}
+          todayActiveMinutes={todayStats.activeMinutes}
+          todayCaloriesBurned={todayStats.caloriesBurned}
+          t={t}
+        />
       )}
 
-      {/* MODAL: CUSTOMIZE TARGET GOAL */}
       <StepGoalModal
         visible={isGoalModalVisible}
         currentTargetGoal={targetGoal}
@@ -394,43 +539,20 @@ export default function StepDetailScreen() {
         onSave={handleSaveGoal}
       />
 
-      {/* MODAL: OPTIONS MENU */}
-      <Modal
+      <StepOptionsMenuModal
         visible={isOptionsMenuVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsOptionsMenuVisible(false)}
-      >
-        <Pressable
-          onPress={() => setIsOptionsMenuVisible(false)}
-          className="flex-1 bg-black/40 justify-start items-end pt-16 pr-5"
-        >
-          <View className="bg-white rounded-2xl p-2 shadow-lg border border-slate-100 min-w-[170px]">
-            <Pressable
-              onPress={() => {
-                setIsOptionsMenuVisible(false);
-                setIsGoalModalVisible(true);
-              }}
-              className="py-2.5 px-3 rounded-xl flex-row items-center active:bg-slate-50"
-            >
-              <Target size={16} color="#475569" className="mr-2.5" />
-              <Text className="text-xs font-semibold text-slate-800">{t('steps.menu.setGoal')}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setIsOptionsMenuVisible(false);
-                setViewMode(viewMode === 'OVERVIEW' ? 'DETAIL' : 'OVERVIEW');
-              }}
-              className="py-2.5 px-3 rounded-xl flex-row items-center active:bg-slate-50"
-            >
-              <BarChart2 size={16} color="#475569" className="mr-2.5" />
-              <Text className="text-xs font-semibold text-slate-800">
-                {viewMode === 'OVERVIEW' ? t('steps.menu.viewDetail') : t('steps.menu.viewOverview')}
-              </Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
+        viewMode={viewMode}
+        onClose={() => setIsOptionsMenuVisible(false)}
+        onOpenGoal={() => {
+          setIsOptionsMenuVisible(false);
+          setIsGoalModalVisible(true);
+        }}
+        onToggleViewMode={() => {
+          setIsOptionsMenuVisible(false);
+          toggleViewMode();
+        }}
+        t={t}
+      />
     </ScreenWrapper>
   );
 }

@@ -376,38 +376,52 @@ class PpgRecorder {
       return { succeeded: 0, failed: 0, lastRecord: null };
     }
 
-    let succeeded = 0;
-    let failed = 0;
-    let lastRecord: HealthRecordResponse | null = null;
+    return this.retryPendingItemsSequentially(items, 0, options, {
+      succeeded: 0,
+      failed: 0,
+      lastRecord: null,
+    });
+  }
 
-    for (const item of items) {
-      try {
-        const record = await this.retryPendingUpload(item.fileName, {
-          syncToMeasureScreen: options?.syncToMeasureScreen,
-        });
-        if (record) {
-          succeeded += 1;
-          lastRecord = record;
-        }
-      } catch (err) {
-        failed += 1;
-        if (!options?.silent) {
-          console.warn("[PpgRecorder] Thử tải lên lại thất bại cho file:", item.fileName, err);
-        }
-        // Dừng sớm nếu vẫn mất mạng để tránh lặp liên tục nhiều file
-        break;
-      }
+  private async retryPendingItemsSequentially(
+    items: { fileName: string }[],
+    index: number,
+    options: { silent?: boolean; syncToMeasureScreen?: boolean } | undefined,
+    result: { succeeded: number; failed: number; lastRecord: HealthRecordResponse | null },
+  ): Promise<{ succeeded: number; failed: number; lastRecord: HealthRecordResponse | null }> {
+    if (index >= items.length) {
+      return result;
     }
 
-    return { succeeded, failed, lastRecord };
+    const item = items[index];
+    try {
+      const record = await this.retryPendingUpload(item.fileName, {
+        syncToMeasureScreen: options?.syncToMeasureScreen,
+      });
+      if (record) {
+        result.succeeded += 1;
+        result.lastRecord = record;
+      }
+    } catch (err) {
+      result.failed += 1;
+      if (!options?.silent) {
+        console.warn("[PpgRecorder] Thử tải lên lại thất bại cho file:", item.fileName, err);
+      }
+      // Dừng sớm nếu vẫn mất mạng để tránh lặp liên tục nhiều file
+      return result;
+    }
+
+    return this.retryPendingItemsSequentially(items, index + 1, options, result);
   }
 
   private async uploadAndRefreshCaches(recording: PpgRecordingResult): Promise<HealthRecordResponse> {
-    const { uploadPpgRecord } = await import("./ppgApi");
+    const [{ uploadPpgRecord }, { queryClient }, { QUERY_KEYS }] = await Promise.all([
+      import("./ppgApi"),
+      import("@/utils/queryClient"),
+      import("@/constants/queryKeys"),
+    ]);
     const record = await uploadPpgRecord(recording);
 
-    const { queryClient } = await import("@/utils/queryClient");
-    const { QUERY_KEYS } = await import("@/constants/queryKeys");
     queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_STATS] });
     queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_RECORDS] });
     queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HEALTH_HISTORY_DATES] });
