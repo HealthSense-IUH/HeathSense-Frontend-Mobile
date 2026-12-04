@@ -283,49 +283,6 @@ export interface CareServicePackage {
   updatedAt?: string
 }
 
-export interface CreateCareServicePackagePayload {
-  code: string
-  name: string
-  description?: string | null
-  shortDescription?: string | null
-  detailedDescription?: string | null
-  priceAmount: number
-  currency?: string
-  durationDays: number
-  renewable: boolean
-  requiredSpecialty?: DoctorSpecialty | null
-  specialty?: DoctorSpecialty | null // legacy fallback
-  supportPolicy?: CareServiceSupportPolicy | null
-  termsPolicyReference?: string | null
-  limitations?: string | null // legacy fallback
-  maxExtensionsAllowed?: number | null
-  includedServices?: CareServiceCode[] | null
-  includedServiceTypes?: string[] | null // legacy fallback
-  excludedServices?: CareServiceCode[] | null
-  excludedServiceTypes?: string[] | null // legacy fallback
-}
-
-export interface UpdateCareServicePackagePayload {
-  name: string
-  description?: string | null
-  shortDescription?: string | null
-  detailedDescription?: string | null
-  priceAmount: number
-  currency?: string
-  durationDays: number
-  renewable: boolean
-  requiredSpecialty?: DoctorSpecialty | null
-  specialty?: DoctorSpecialty | null // legacy fallback
-  supportPolicy?: CareServiceSupportPolicy | null
-  termsPolicyReference?: string | null
-  limitations?: string | null // legacy fallback
-  maxExtensionsAllowed?: number | null
-  includedServices?: CareServiceCode[] | null
-  includedServiceTypes?: string[] | null // legacy fallback
-  excludedServices?: CareServiceCode[] | null
-  excludedServiceTypes?: string[] | null // legacy fallback
-}
-
 export interface CareHistoryEpisodeResponse {
   sessionId: number | string
   memberId: number | string
@@ -692,11 +649,6 @@ export interface ConsultationRenewalResponse {
 
 export interface RequestConsultationRenewalPayload {
   packageFamilyId?: number
-}
-
-export interface DecideConsultationRenewalPayload {
-  approved: boolean
-  rejectionReason?: string | null
 }
 
 export interface SessionExtensionResponse {
