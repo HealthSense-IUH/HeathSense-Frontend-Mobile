@@ -5,11 +5,7 @@
       ".expo/**",
       "dist/**",
       "node_modules/**",
-      "src/components/ui/**",
-      "src/components/features/workout/SportGraphicBanner.tsx",
-      "src/constants/googleMapStyles.ts",
-      "src/constants/statusColors.ts",
-      "utils/gpxGenerator.ts"
+      "src/components/ui/**"
     ]
   },
   "rules": {

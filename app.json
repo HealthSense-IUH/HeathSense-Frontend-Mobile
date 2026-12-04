@@ -31,8 +31,7 @@
         "android.permission.ACTIVITY_RECOGNITION"
       ],
       "package": "com.huynhducphu.healthsensefrontendmobile",
-      "softwareKeyboardLayoutMode": "resize",
-      "usesCleartextTraffic": false
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "bundler": "metro",

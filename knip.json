@@ -1,12 +1,12 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/app/**/*.{ts,tsx}",
     "src/services/authentication/index.ts",
     "src/hooks/mutations/**/*.{ts,tsx}"
   ],
   "project": [
-    "src/**/*.{ts,tsx}"
+    "src/**/*.{ts,tsx,css}"
   ],
   "ignore": [
     "src/components/features/health/SleepAnalysisCard.tsx"
