@@ -2,7 +2,8 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import type { HealthRecordResponse } from "@/types/response";
 import { useBleStore } from "@/services/ble-management/bleStore";
-import { usePendingPpgStore } from "./pendingPpgStore";
+import { useAuthStore } from "@/services/authentication/authStore";
+import { selectPendingForUser, usePendingPpgStore } from "./pendingPpgStore";
 import i18n from "@/i18n";
 
 export type PpgSample = {
@@ -243,7 +244,11 @@ class PpgRecorder {
     try {
       // Xuất file CSV âm thầm (enableSharing = false) và đưa ngay vào hàng đợi bền vững trước khi upload
       exportedRecording = await this.stopAndExport({ enableSharing: false });
-      usePendingPpgStore.getState().enqueue(exportedRecording);
+      // Gắn bản đo với tài khoản đang đo, để nếu phải tải lại sau thì không bị gửi dưới tài khoản khác
+      const ownerUserId = useAuthStore.getState().user?.userId;
+      if (ownerUserId != null) {
+        usePendingPpgStore.getState().enqueue({ ...exportedRecording, ownerUserId });
+      }
 
       const record = await this.uploadAndRefreshCaches(exportedRecording);
       console.log("[PpgRecorder] Upload & Confirm thành công, Record ID:", record?.id);
@@ -298,7 +303,8 @@ class PpgRecorder {
     }
 
     const items = pendingStore.hydrated ? pendingStore.items : pendingStore.hydrate();
-    const target = items.find((item) => item.fileName === fileName);
+    const ownItems = selectPendingForUser(items, useAuthStore.getState().user?.userId);
+    const target = ownItems.find((item) => item.fileName === fileName);
     if (!target) {
       return null;
     }
@@ -371,7 +377,8 @@ class PpgRecorder {
       return { succeeded: 0, failed: 0, lastRecord: null };
     }
 
-    const items = pendingStore.hydrated ? [...pendingStore.items] : [...pendingStore.hydrate()];
+    const allItems = pendingStore.hydrated ? pendingStore.items : pendingStore.hydrate();
+    const items = selectPendingForUser(allItems, useAuthStore.getState().user?.userId);
     if (items.length === 0) {
       return { succeeded: 0, failed: 0, lastRecord: null };
     }

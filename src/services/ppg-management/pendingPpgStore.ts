@@ -3,6 +3,8 @@ import { Directory, File, Paths } from "expo-file-system";
 
 export type PendingPpgUpload = {
   id: string;
+  /** Tài khoản đã đo: chỉ được tải lên dưới đúng tài khoản này (máy có thể dùng chung). */
+  ownerUserId: number;
   uri: string;
   fileName: string;
   sampleCount: number;
@@ -12,6 +14,15 @@ export type PendingPpgUpload = {
 };
 
 const RECORDINGS_DIR_NAME = "huywatch-recordings";
+
+/** Bản đo chờ tải lên của đúng tài khoản đang đăng nhập; không đăng nhập thì không có bản nào. */
+export function selectPendingForUser(
+  items: PendingPpgUpload[],
+  userId: number | null | undefined,
+): PendingPpgUpload[] {
+  if (userId == null) return [];
+  return items.filter((item) => item.ownerUserId === userId);
+}
 const MANIFEST_FILE_NAME = "pending-uploads.json";
 
 function getRecordingsDirectory(): Directory {
@@ -40,6 +51,10 @@ function readManifestFromDisk(): PendingPpgUpload[] {
     }
     return parsed.filter((item): item is PendingPpgUpload => {
       if (!item || typeof item.uri !== "string" || typeof item.fileName !== "string") {
+        return false;
+      }
+      // Bản đo từ phiên bản cũ không ghi chủ sở hữu: không biết của ai nên không tải lên nữa.
+      if (typeof item.ownerUserId !== "number") {
         return false;
       }
       try {
@@ -76,7 +91,12 @@ type PendingPpgState = {
   isRetrying: boolean;
   retryingFileName: string | null;
   hydrate: () => PendingPpgUpload[];
-  enqueue: (recording: { uri: string; fileName: string; sampleCount: number }) => PendingPpgUpload;
+  enqueue: (recording: {
+    uri: string;
+    fileName: string;
+    sampleCount: number;
+    ownerUserId: number;
+  }) => PendingPpgUpload;
   markFailed: (fileName: string, errorMessage: string) => void;
   remove: (fileName: string, options?: { deleteFile?: boolean }) => void;
   setRetrying: (fileName: string | null) => void;
@@ -95,13 +115,14 @@ export const usePendingPpgStore = create<PendingPpgState>((set, get) => ({
     return validItems;
   },
 
-  enqueue: ({ uri, fileName, sampleCount }) => {
+  enqueue: ({ uri, fileName, sampleCount, ownerUserId }) => {
     const current = get().hydrated ? get().items : readManifestFromDisk();
     const existing = current.find((entry) => entry.fileName === fileName);
     const entry: PendingPpgUpload = existing
-      ? { ...existing, uri, sampleCount }
+      ? { ...existing, uri, sampleCount, ownerUserId }
       : {
           id: fileName,
+          ownerUserId,
           uri,
           fileName,
           sampleCount,

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/services/authentication/authStore';
 import { useWorkoutEngineStore } from '@/services/workout/workoutEngineStore';
 import { usePendingPpgStore } from '@/services/ppg-management/pendingPpgStore';
 import { ppgRecorder } from '@/services/ppg-management/ppgRecorder';
+import { useBleStore } from '@/services/ble-management/bleStore';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/utils/queryClient';
 import { THEME } from '@/constants/theme';
@@ -25,6 +26,8 @@ export default function RootLayout() {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const isInitialized = useAuthStore((state) => state.isInitialized);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const currentUserId = useAuthStore((state) => state.user?.userId ?? null);
+  const previousUserIdRef = useRef<number | null>(null);
   const rehydrateWorkoutState = useWorkoutEngineStore((state) => state.rehydrateWorkoutState);
   const persistRuntimeSnapshot = useWorkoutEngineStore((state) => state.persistRuntimeSnapshot);
 
@@ -33,6 +36,16 @@ export default function RootLayout() {
     rehydrateWorkoutState();
     usePendingPpgStore.getState().hydrate();
   }, [initializeAuth, rehydrateWorkoutState]);
+
+  // Đăng xuất hoặc đổi tài khoản: bỏ kết quả đo vừa rồi của người trước khỏi bộ nhớ, để màn hình
+  // của người sau không hiển thị nhầm (AFibScreeningCard dùng kết quả này khi chưa tải được lịch sử)
+  useEffect(() => {
+    const previousUserId = previousUserIdRef.current;
+    previousUserIdRef.current = currentUserId;
+    if (previousUserId != null && previousUserId !== currentUserId) {
+      useBleStore.getState().setRecordingState({ aiAnalysisResult: null, recordingError: null });
+    }
+  }, [currentUserId]);
 
   // Tự động thử đồng bộ lại các bản đo AFib 72s đang lưu tạm khi đã đăng nhập
   useEffect(() => {

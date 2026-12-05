@@ -3,7 +3,8 @@ import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { CloudOff, RefreshCw, Trash2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { usePendingPpgStore } from "@/services/ppg-management/pendingPpgStore";
+import { selectPendingForUser, usePendingPpgStore } from "@/services/ppg-management/pendingPpgStore";
+import { useAuthStore } from "@/services/authentication/authStore";
 import { ppgRecorder } from "@/services/ppg-management/ppgRecorder";
 import { useBleStore } from "@/services/ble-management/bleStore";
 
@@ -28,13 +29,16 @@ export function PendingPpgBanner({
   onUploaded,
 }: PendingPpgBannerProps) {
   const { t } = useTranslation("health");
-  const { items, isRetrying, remove } = usePendingPpgStore(
+  const { allItems, isRetrying, remove } = usePendingPpgStore(
     useShallow((state) => ({
-      items: state.items,
+      allItems: state.items,
       isRetrying: state.isRetrying,
       remove: state.remove,
     })),
   );
+  const userId = useAuthStore((state) => state.user?.userId);
+  // Chỉ hiện bản đo của tài khoản đang đăng nhập (máy có thể dùng chung)
+  const items = selectPendingForUser(allItems, userId);
   const isRecordingPpg = useBleStore((state) => state.isRecordingPpg);
 
   if (items.length === 0 || isRecordingPpg) {

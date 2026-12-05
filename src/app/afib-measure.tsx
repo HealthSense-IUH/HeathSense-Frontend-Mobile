@@ -33,7 +33,8 @@ import { PendingPpgBanner } from '@/components/features/health/PendingPpgBanner'
 import { useBleStore } from '@/services/ble-management/bleStore';
 import { bleService } from '@/services/ble-management/bleService';
 import { ppgRecorder } from '@/services/ppg-management/ppgRecorder';
-import { usePendingPpgStore } from '@/services/ppg-management/pendingPpgStore';
+import { selectPendingForUser, usePendingPpgStore } from '@/services/ppg-management/pendingPpgStore';
+import { useAuthStore } from '@/services/authentication/authStore';
 import { safeRouter } from '@/utils/safeNavigation';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { IllustratedMiniBanner } from '@/components/illustrations/LifestyleShowcase';
@@ -936,7 +937,10 @@ export default function AFibMeasureScreen() {
   const { t } = useTranslation('health');
   const params = useLocalSearchParams<{ mode?: string }>();
   const initialMode: MeasureMode = params.mode === 'spot_check' ? 'spot_check' : 'afib';
-  const pendingUploadCount = usePendingPpgStore((state) => state.items.length);
+  const currentUserId = useAuthStore((state) => state.user?.userId);
+  const pendingUploadCount = usePendingPpgStore(
+    (state) => selectPendingForUser(state.items, currentUserId).length,
+  );
   const spin = useSpinInterpolation();
   const ctrl = useAFibMeasureController(initialMode, t);
 
